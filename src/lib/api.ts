@@ -128,6 +128,27 @@ export const api = {
       auth: false,
     }),
 
+  signUp: (name: string, email: string, password: string) =>
+    apiFetch<{ requiresVerification: boolean; email: string }>('/api/auth/sign-up', {
+      method: 'POST',
+      body: { name, email, password },
+      auth: false,
+    }),
+
+  forgotPassword: (email: string) =>
+    apiFetch<{ success: boolean }>('/api/auth/forgot-password', {
+      method: 'POST',
+      body: { email },
+      auth: false,
+    }),
+
+  resendVerification: (email: string) =>
+    apiFetch<{ success: boolean }>('/api/auth/verify-email/resend', {
+      method: 'POST',
+      body: { email },
+      auth: false,
+    }),
+
   me: () => apiFetch<{ user: SessionUser | null }>('/api/auth/me'),
 
   home: () => apiFetch<{ courses: HomeCourse[] }>('/api/mobile/home', { auth: false }),

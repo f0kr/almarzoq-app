@@ -24,6 +24,14 @@ export default function RootLayout() {
               name="sign-in"
               options={{ presentation: 'modal', title: 'Sign in' }}
             />
+            <Stack.Screen
+              name="sign-up"
+              options={{ presentation: 'modal', title: 'Create account' }}
+            />
+            <Stack.Screen
+              name="forgot-password"
+              options={{ presentation: 'modal', title: 'Reset password' }}
+            />
           </Stack>
           <StatusBar style="auto" />
         </ThemeProvider>

@@ -1,8 +1,9 @@
-import { useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   View,
@@ -13,29 +14,49 @@ import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
+import { ApiError, api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
 export default function SignInScreen() {
   const router = useRouter();
+  const theme = useTheme();
   const { signIn } = useSession();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent'>('idle');
 
   const canSubmit = email.trim().length > 0 && password.length > 0 && !submitting;
 
   async function onSubmit() {
     setError(null);
+    setNeedsVerification(false);
+    setResendState('idle');
     setSubmitting(true);
     try {
       await signIn(email.trim(), password);
       router.back();
     } catch (err) {
+      if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
+        setNeedsVerification(true);
+      }
       setError(err instanceof Error ? err.message : 'Unable to sign in');
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function onResend() {
+    setResendState('sending');
+    try {
+      await api.resendVerification(email.trim());
+      setResendState('sent');
+    } catch {
+      setResendState('idle');
     }
   }
 
@@ -44,9 +65,7 @@ export default function SignInScreen() {
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView
-          contentContainerStyle={styles.content}
-          keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.intro}>
             <ThemedText type="title" style={styles.heading}>
               Welcome back
@@ -85,12 +104,41 @@ export default function SignInScreen() {
               </ThemedText>
             )}
 
-            <Button
-              title="Sign in"
-              onPress={onSubmit}
-              loading={submitting}
-              disabled={!canSubmit}
-            />
+            {needsVerification &&
+              (resendState === 'sent' ? (
+                <ThemedText type="small" themeColor="textSecondary">
+                  Verification email sent. Check your inbox.
+                </ThemedText>
+              ) : (
+                <Pressable onPress={onResend} disabled={resendState === 'sending'}>
+                  <ThemedText type="smallBold" style={{ color: theme.tint }}>
+                    {resendState === 'sending' ? 'Sending…' : 'Resend verification email'}
+                  </ThemedText>
+                </Pressable>
+              ))}
+
+            <Link href="/forgot-password" asChild>
+              <Pressable style={styles.forgot}>
+                <ThemedText type="small" themeColor="textSecondary">
+                  Forgot password?
+                </ThemedText>
+              </Pressable>
+            </Link>
+
+            <Button title="Sign in" onPress={onSubmit} loading={submitting} disabled={!canSubmit} />
+          </View>
+
+          <View style={styles.footer}>
+            <ThemedText type="small" themeColor="textSecondary">
+              Don&apos;t have an account?{' '}
+            </ThemedText>
+            <Link href="/sign-up" asChild>
+              <Pressable>
+                <ThemedText type="smallBold" style={{ color: theme.tint }}>
+                  Sign up
+                </ThemedText>
+              </Pressable>
+            </Link>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -122,5 +170,13 @@ const styles = StyleSheet.create({
   },
   error: {
     color: '#c0392b',
+  },
+  forgot: {
+    alignSelf: 'flex-start',
+  },
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
