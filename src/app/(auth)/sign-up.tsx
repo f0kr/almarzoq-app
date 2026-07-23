@@ -15,41 +15,47 @@ import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { api } from '@/lib/api';
 
-export default function ForgotPasswordScreen() {
+export default function SignUpScreen() {
   const router = useRouter();
 
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
 
-  const canSubmit = email.trim().length > 0 && !submitting;
+  const canSubmit =
+    name.trim().length > 0 &&
+    email.trim().length > 0 &&
+    password.length >= 8 &&
+    !submitting;
 
   async function onSubmit() {
     setError(null);
     setSubmitting(true);
     try {
-      await api.forgotPassword(email.trim());
-      setSent(true);
+      const res = await api.signUp(name.trim(), email.trim(), password);
+      setSubmittedEmail(res.email);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(err instanceof Error ? err.message : 'Unable to create account');
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (sent) {
+  if (submittedEmail) {
     return (
       <ThemedView style={styles.container}>
         <View style={styles.success}>
           <ThemedText type="title" style={styles.successEmoji}>
-            📬
+            ✉️
           </ThemedText>
           <ThemedText type="subtitle" style={styles.centerText}>
-            Check your email
+            Verify your email
           </ThemedText>
           <ThemedText themeColor="textSecondary" style={styles.centerText}>
-            If an account exists for {email.trim()}, we&apos;ve sent a link to reset your password.
+            We sent a verification link to {submittedEmail}. Confirm it, then sign in.
           </ThemedText>
           <View style={styles.successAction}>
             <Button title="Back to sign in" onPress={() => router.back()} />
@@ -67,14 +73,23 @@ export default function ForgotPasswordScreen() {
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.intro}>
             <ThemedText type="title" style={styles.heading}>
-              Reset password
+              Create account
             </ThemedText>
             <ThemedText themeColor="textSecondary">
-              Enter your email and we&apos;ll send you a reset link.
+              Join Almarzoq Academy to enroll in courses.
             </ThemedText>
           </View>
 
           <View style={styles.form}>
+            <TextField
+              label="Name"
+              value={name}
+              onChangeText={setName}
+              autoCapitalize="words"
+              autoComplete="name"
+              placeholder="Your name"
+              editable={!submitting}
+            />
             <TextField
               label="Email"
               value={email}
@@ -83,6 +98,15 @@ export default function ForgotPasswordScreen() {
               autoComplete="email"
               keyboardType="email-address"
               placeholder="you@example.com"
+              editable={!submitting}
+            />
+            <TextField
+              label="Password"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
               editable={!submitting}
               onSubmitEditing={() => canSubmit && onSubmit()}
               returnKeyType="go"
@@ -95,7 +119,7 @@ export default function ForgotPasswordScreen() {
             )}
 
             <Button
-              title="Send reset link"
+              title="Create account"
               onPress={onSubmit}
               loading={submitting}
               disabled={!canSubmit}
@@ -117,7 +141,7 @@ const styles = StyleSheet.create({
   content: {
     padding: Spacing.four,
     gap: Spacing.five,
-    paddingTop: Spacing.six,
+    paddingTop: Spacing.four,
   },
   intro: {
     gap: Spacing.two,

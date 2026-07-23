@@ -1,4 +1,4 @@
-import { Link, useRouter } from 'expo-router';
+import { Link } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -19,7 +19,6 @@ import { ApiError, api } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
 export default function SignInScreen() {
-  const router = useRouter();
   const theme = useTheme();
   const { signIn } = useSession();
 
@@ -38,14 +37,13 @@ export default function SignInScreen() {
     setResendState('idle');
     setSubmitting(true);
     try {
+      // On success the auth gate swaps to the app automatically.
       await signIn(email.trim(), password);
-      router.back();
     } catch (err) {
       if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
         setNeedsVerification(true);
       }
       setError(err instanceof Error ? err.message : 'Unable to sign in');
-    } finally {
       setSubmitting(false);
     }
   }
@@ -156,7 +154,7 @@ const styles = StyleSheet.create({
   content: {
     padding: Spacing.four,
     gap: Spacing.five,
-    paddingTop: Spacing.six,
+    paddingTop: Spacing.four,
   },
   intro: {
     gap: Spacing.two,
