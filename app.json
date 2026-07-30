@@ -10,7 +10,16 @@
     "ios": {
       "icon": "./assets/expo.icon",
       "supportsTablet": true,
-      "bundleIdentifier": "com.almarzoq.academy"
+      "bundleIdentifier": "com.almarzoq.academy",
+      "infoPlist": {
+        "CFBundleURLTypes": [
+          {
+            "CFBundleURLSchemes": [
+              "com.googleusercontent.apps.733163218257-foh6tecr8qitasrf1g06cj6feanjer15"
+            ]
+          }
+        ]
+      }
     },
     "android": {
       "package": "com.almarzoq.academy",
@@ -36,11 +45,26 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "@react-native-google-signin/google-signin",
+      "expo-video"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "5e6393ee-c95e-4ee4-b41f-32da7af456ea"
+      }
+    },
+    "owner": "fiqr",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/5e6393ee-c95e-4ee4-b41f-32da7af456ea"
     }
   }
 }

@@ -8,15 +8,19 @@ import {
   View,
 } from 'react-native';
 
+import { GoogleAuthButton } from '@/components/google-auth-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Wordmark } from '@/components/wordmark';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 
 export default function SignUpScreen() {
   const router = useRouter();
+  const theme = useTheme();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -71,12 +75,15 @@ export default function SignUpScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.brand}>
+            <Wordmark tagline="The art academy, in your pocket." />
+          </View>
           <View style={styles.intro}>
             <ThemedText type="title" style={styles.heading}>
               Create account
             </ThemedText>
             <ThemedText themeColor="textSecondary">
-              Join Almarzoq Academy to enroll in courses.
+              Join Almrzoq Academy to enroll in courses.
             </ThemedText>
           </View>
 
@@ -124,6 +131,16 @@ export default function SignUpScreen() {
               loading={submitting}
               disabled={!canSubmit}
             />
+
+            <View style={styles.divider}>
+              <View style={[styles.line, { backgroundColor: theme.border }]} />
+              <ThemedText type="small" themeColor="textSecondary">
+                or
+              </ThemedText>
+              <View style={[styles.line, { backgroundColor: theme.border }]} />
+            </View>
+
+            <GoogleAuthButton />
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -140,11 +157,24 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: Spacing.four,
-    gap: Spacing.five,
-    paddingTop: Spacing.four,
+    gap: Spacing.four,
+    paddingTop: Spacing.five,
+  },
+  brand: {
+    marginBottom: Spacing.two,
   },
   intro: {
     gap: Spacing.two,
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    marginVertical: Spacing.one,
+  },
+  line: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
   },
   heading: {
     fontSize: 36,

@@ -21,6 +21,7 @@ type SessionState = {
   user: SessionUser | null;
   isSignedIn: boolean;
   signIn: (email: string, password: string) => Promise<void>;
+  signInWithGoogle: (idToken: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -55,6 +56,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setUser(user);
   }, []);
 
+  const signInWithGoogle = useCallback(async (idToken: string) => {
+    const { token, user } = await api.googleSignIn(idToken);
+    await setToken(token);
+    setUser(user);
+  }, []);
+
   const signOut = useCallback(async () => {
     await clearToken();
     setUser(null);
@@ -66,9 +73,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       user,
       isSignedIn: user !== null,
       signIn,
+      signInWithGoogle,
       signOut,
     }),
-    [isLoading, user, signIn, signOut],
+    [isLoading, user, signIn, signInWithGoogle, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

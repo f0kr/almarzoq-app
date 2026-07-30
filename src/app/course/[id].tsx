@@ -1,24 +1,42 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
-import { Stack, useLocalSearchParams } from 'expo-router';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { openBrowserAsync } from 'expo-web-browser';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GradientAvatar } from '@/components/gradient-avatar';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Toast } from '@/components/ui/toast';
 import { ErrorState, LoadingState } from '@/components/ui/states';
-import { Spacing } from '@/constants/theme';
+import { Palette, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAsync } from '@/hooks/use-async';
+import { useFavourite } from '@/lib/favourites';
 import { api, type CourseChapter } from '@/lib/api';
+import { formatPrice } from '@/lib/format';
 
 export default function CourseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const theme = useTheme();
+  const insets = useSafeAreaInsets();
   const { data, loading, error, refetch } = useAsync(() => api.course(id), [id]);
+  const { liked, toggle } = useFavourite(id);
+  const [toast, setToast] = useState<string | null>(null);
+
+  const showToast = (message: string) => {
+    setToast(message);
+    setTimeout(() => setToast(null), 1900);
+  };
 
   if (loading && !data) {
     return (
       <ThemedView style={styles.container}>
+        <Stack.Screen options={{ headerShown: false }} />
         <LoadingState />
       </ThemedView>
     );
@@ -27,30 +45,105 @@ export default function CourseDetailScreen() {
   if (error || !data) {
     return (
       <ThemedView style={styles.container}>
+        <Stack.Screen options={{ headerShown: false }} />
         <ErrorState message={error ?? 'Course not found'} onRetry={refetch} />
       </ThemedView>
     );
   }
 
-  const masterLabel = data.masters.length ? data.masters.join(', ') : 'Unknown master';
+  const primaryMaster = data.masters[0];
+  const masterLabel = data.masters.length
+    ? data.masters.map((m) => m.name).join(', ')
+    : 'Unknown master';
+  const canAccess = data.hasAccess; // free courses grant access immediately
+  // The first chapter the student can actually open (free preview or enrolled).
+  const firstPlayable = data.chapters.find((c) => !c.isLocked);
+
+  const openChapter = (chapterId: string) => {
+    router.push(`/player/${id}/${chapterId}`);
+  };
+
+  const onEnroll = () => {
+    if (canAccess) {
+      if (firstPlayable) openChapter(firstPlayable.id);
+      else showToast('No lessons published yet');
+    } else {
+      // Paid + not enrolled → contact the academy to purchase (Telegram).
+      openBrowserAsync(data.enrollContactUrl);
+    }
+  };
+
+  const ctaLabel = canAccess
+    ? data.isFree
+      ? 'Start learning'
+      : 'Continue learning'
+    : `Enroll for ${formatPrice(data.price ?? 0)}`;
 
   return (
     <ThemedView style={styles.container}>
-      <Stack.Screen options={{ title: data.category ?? 'Course' }} />
-      <ScrollView contentContainerStyle={styles.content}>
-        {data.imageUrl ? (
-          <Image source={{ uri: data.imageUrl }} style={styles.hero} contentFit="cover" transition={200} />
-        ) : (
-          <View style={[styles.hero, { backgroundColor: theme.backgroundSelected }]} />
-        )}
+      <Stack.Screen options={{ headerShown: false }} />
 
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+        {/* Hero */}
+        <View style={styles.hero}>
+          {data.imageUrl ? (
+            <Image source={{ uri: data.imageUrl }} style={styles.heroImage} contentFit="cover" transition={200} />
+          ) : (
+            <View style={[styles.heroImage, { backgroundColor: theme.backgroundSelected }]} />
+          )}
+          <LinearGradient
+            colors={['rgba(31,29,27,0.42)', 'rgba(31,29,27,0)', theme.background]}
+            locations={[0, 0.45, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+          <Pressable
+            onPress={() => router.back()}
+            style={[styles.roundBtn, { top: insets.top + Spacing.two, left: Spacing.three }]}>
+            <Ionicons name="chevron-back" size={20} color={Palette.ink} />
+          </Pressable>
+          <Pressable
+            onPress={toggle}
+            style={[styles.roundBtn, { top: insets.top + Spacing.two, right: Spacing.three }]}>
+            <Ionicons
+              name={liked ? 'heart' : 'heart-outline'}
+              size={20}
+              color={liked ? theme.tint : Palette.ink}
+            />
+          </Pressable>
+        </View>
+
+        {/* Body */}
         <View style={styles.body}>
-          <ThemedText type="small" themeColor="textSecondary">
-            {masterLabel}
-          </ThemedText>
+          {data.category && (
+            <View style={[styles.catChip, { backgroundColor: theme.backgroundSelected }]}>
+              <ThemedText type="small" style={{ color: theme.tint, fontWeight: '600' }}>
+                {data.category}
+              </ThemedText>
+            </View>
+          )}
+
           <ThemedText type="title" style={styles.title}>
             {data.title}
           </ThemedText>
+
+          <Pressable
+            style={styles.masterRow}
+            onPress={() => primaryMaster && router.push(`/master/${primaryMaster.id}`)}
+            disabled={!primaryMaster}>
+            <GradientAvatar uri={primaryMaster?.profileUrl} size={30} />
+            <ThemedText type="small" themeColor="textSecondary">
+              By <ThemedText type="smallBold">{masterLabel}</ThemedText>
+            </ThemedText>
+            {primaryMaster && (
+              <Ionicons name="chevron-forward" size={13} color={theme.textSecondary} />
+            )}
+          </Pressable>
+
+          {/* Stats */}
+          <View style={[styles.stats, { borderColor: theme.border }]}>
+            <Stat value={String(data.chapterCount)} label="Chapters" />
+            {data.duration && <Stat value={data.duration} label="Duration" />}
+          </View>
 
           {data.description && (
             <ThemedText themeColor="textSecondary" style={styles.description}>
@@ -58,82 +151,224 @@ export default function CourseDetailScreen() {
             </ThemedText>
           )}
 
+          <ThemedText type="subtitle" style={styles.sectionTitle}>
+            Chapters
+          </ThemedText>
           <View style={styles.chapters}>
-            <ThemedText type="small" themeColor="textSecondary" style={styles.chaptersTitle}>
-              {data.chapters.length} {data.chapters.length === 1 ? 'CHAPTER' : 'CHAPTERS'}
-            </ThemedText>
-            {data.chapters.map((chapter, index) => (
-              <ChapterRow key={chapter.id} chapter={chapter} index={index + 1} />
+            {data.chapters.map((chapter, i) => (
+              <ChapterRow
+                key={chapter.id}
+                chapter={chapter}
+                num={i + 1}
+                hasAccess={canAccess}
+                onPress={() =>
+                  chapter.isLocked
+                    ? showToast('Enroll to unlock this chapter')
+                    : openChapter(chapter.id)
+                }
+              />
             ))}
           </View>
         </View>
       </ScrollView>
+
+      {/* Bottom price bar */}
+      <View
+        style={[
+          styles.bottomBar,
+          {
+            backgroundColor: theme.backgroundElement,
+            borderColor: theme.border,
+            paddingBottom: insets.bottom + Spacing.three,
+          },
+        ]}>
+        <View>
+          <ThemedText type="subtitle" style={styles.priceBig}>
+            {data.isFree ? 'Free' : formatPrice(data.price ?? 0)}
+          </ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            {data.isFree ? 'no payment needed' : 'one-time'}
+          </ThemedText>
+        </View>
+        <Pressable
+          onPress={onEnroll}
+          style={({ pressed }) => [
+            styles.cta,
+            { backgroundColor: canAccess ? Palette.sage : theme.tint },
+            pressed && styles.pressed,
+          ]}>
+          <ThemedText type="smallBold" style={styles.ctaText}>
+            {ctaLabel}
+          </ThemedText>
+        </Pressable>
+      </View>
+
+      <Toast message={toast} bottomOffset={insets.bottom + 96} />
     </ThemedView>
   );
 }
 
-function ChapterRow({ chapter, index }: { chapter: CourseChapter; index: number }) {
-  const theme = useTheme();
+function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <View style={[styles.chapterRow, { borderColor: theme.border }]}>
-      <ThemedText type="smallBold" themeColor="textSecondary" style={styles.chapterIndex}>
-        {String(index).padStart(2, '0')}
+    <View style={styles.stat}>
+      <ThemedText type="smallBold" style={styles.statValue}>
+        {value}
       </ThemedText>
-      <ThemedText style={styles.chapterTitle} numberOfLines={2}>
-        {chapter.title}
+      <ThemedText type="small" themeColor="textSecondary" style={styles.statLabel}>
+        {label}
       </ThemedText>
-      <Ionicons
-        name={chapter.isLocked ? 'lock-closed' : 'play-circle-outline'}
-        size={20}
-        color={chapter.isLocked ? theme.textSecondary : theme.tint}
-      />
     </View>
   );
 }
 
+function ChapterRow({
+  chapter,
+  num,
+  hasAccess,
+  onPress,
+}: {
+  chapter: CourseChapter;
+  num: number;
+  hasAccess: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const freePreview = chapter.isFree && !hasAccess;
+
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chapterRow,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+        pressed && styles.pressed,
+      ]}>
+      <View style={[styles.chapterNum, { backgroundColor: theme.background }]}>
+        <ThemedText type="small" style={{ color: theme.tint, fontWeight: '700' }}>
+          {num}
+        </ThemedText>
+      </View>
+      <ThemedText
+        style={[styles.chapterTitle, chapter.isLocked && { color: theme.textSecondary }]}
+        numberOfLines={2}>
+        {chapter.title}
+      </ThemedText>
+      {chapter.isLocked ? (
+        <Ionicons name="lock-closed" size={18} color={theme.textSecondary} />
+      ) : freePreview ? (
+        <View style={styles.freePill}>
+          <ThemedText type="small" style={styles.freePillText}>
+            Free
+          </ThemedText>
+        </View>
+      ) : (
+        <Ionicons name="play-circle" size={20} color={theme.tint} />
+      )}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    paddingBottom: Spacing.six,
-  },
+  container: { flex: 1 },
+  scroll: { paddingBottom: 120 },
   hero: {
-    width: '100%',
-    aspectRatio: 16 / 10,
+    height: 290,
+    position: 'relative',
+  },
+  heroImage: { width: '100%', height: '100%' },
+  roundBtn: {
+    position: 'absolute',
+    width: 38,
+    height: 38,
+    borderRadius: 999,
+    backgroundColor: 'rgba(252,250,247,0.92)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   body: {
-    padding: Spacing.four,
-    gap: Spacing.two,
+    paddingHorizontal: Spacing.four,
+    marginTop: -Spacing.two,
+  },
+  catChip: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: Spacing.two,
+    paddingVertical: 4,
+    borderRadius: 999,
+    marginBottom: Spacing.two,
   },
   title: {
-    fontSize: 34,
-    lineHeight: 40,
+    fontSize: 26,
+    lineHeight: 30,
+    marginBottom: Spacing.three,
   },
-  description: {
-    marginTop: Spacing.two,
-    lineHeight: 24,
-  },
-  chapters: {
-    marginTop: Spacing.four,
+  masterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: Spacing.two,
+    marginBottom: Spacing.three,
   },
-  chaptersTitle: {
-    letterSpacing: 1.5,
-    fontSize: 12,
-    marginBottom: Spacing.one,
+  stats: {
+    flexDirection: 'row',
+    gap: Spacing.five,
+    paddingVertical: Spacing.three,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    marginBottom: Spacing.three,
   },
+  stat: { gap: 2 },
+  statValue: { fontSize: 15 },
+  statLabel: { fontSize: 11 },
+  description: {
+    lineHeight: 22,
+    marginBottom: Spacing.four,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    marginBottom: Spacing.three,
+  },
+  chapters: { gap: Spacing.two },
   chapterRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.three,
+    borderRadius: 13,
+    borderWidth: 1,
+    padding: Spacing.three,
+  },
+  chapterNum: {
+    width: 26,
+    height: 26,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chapterTitle: { flex: 1, fontSize: 14 },
+  freePill: {
+    backgroundColor: Palette.sagePale,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  freePillText: { color: Palette.sageDeep, fontSize: 10.5, fontWeight: '600' },
+  bottomBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  priceBig: { fontSize: 22, lineHeight: 26 },
+  cta: {
+    marginLeft: 'auto',
+    borderRadius: 999,
+    paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.three,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  chapterIndex: {
-    width: 24,
-  },
-  chapterTitle: {
-    flex: 1,
-  },
+  ctaText: { color: Palette.cream, fontSize: 15 },
+  pressed: { opacity: 0.85 },
 });

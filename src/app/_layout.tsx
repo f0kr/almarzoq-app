@@ -40,6 +40,9 @@ function RootNavigator() {
       <Stack.Protected guard={isSignedIn}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="course/[id]" options={{ title: '' }} />
+        <Stack.Screen name="player/[courseId]/[chapterId]" options={{ headerShown: false }} />
+        <Stack.Screen name="master/[id]" options={{ title: '' }} />
+        <Stack.Screen name="account" options={{ title: '' }} />
       </Stack.Protected>
 
       <Stack.Protected guard={!isSignedIn}>

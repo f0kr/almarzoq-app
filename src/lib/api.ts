@@ -81,6 +81,12 @@ export type SessionUser = {
 
 export type SignInResponse = { token: string; user: SessionUser };
 
+/** A course's masters as rendered on a card: name + optional avatar. */
+export type CardMaster = {
+  name: string;
+  profileUrl: string | null;
+};
+
 export type HomeCourse = {
   id: string;
   title: string;
@@ -88,6 +94,11 @@ export type HomeCourse = {
   imageUrl: string | null;
   price: number | null;
   createdAt: string;
+  category: string | null;
+  chaptersLength: number;
+  masters: CardMaster[];
+  /** Percentage for enrolled courses; null when not purchased. */
+  progress: number | null;
 };
 
 export type DashboardCourse = {
@@ -102,20 +113,94 @@ export type DashboardCourse = {
   masters: string[];
 };
 
+export type Category = {
+  id: string;
+  name: string;
+  iconUrl: string | null;
+  courseCount: number;
+};
+
+export type Master = {
+  id: string;
+  name: string;
+  title: string | null;
+  bio: string | null;
+  profileUrl: string | null;
+  coverUrl: string | null;
+  socialLinks: string[];
+  courseCount: number;
+  studentCount: number;
+};
+
+export type MasterDetail = Master & {
+  courses: HomeCourse[];
+};
+
+export type FeaturedCourse = {
+  id: string;
+  title: string;
+  imageUrl: string | null;
+  price: number | null;
+  chaptersLength: number;
+  master: string | null;
+};
+
 export type CourseChapter = {
   id: string;
   title: string;
+  isFree: boolean;
   isLocked: boolean;
+};
+
+export type CourseMaster = {
+  id: string;
+  name: string;
+  profileUrl: string | null;
+};
+
+/** A row in the Player's "Up next" list. */
+export type PlayerChapter = {
+  id: string;
+  title: string;
+  isFree: boolean;
+  isLocked: boolean;
+  isCompleted: boolean;
+  durationSeconds: number | null;
+  position: number;
+};
+
+export type ChapterPlayback = {
+  courseId: string;
+  courseTitle: string;
+  chapterId: string;
+  title: string;
+  isFree: boolean;
+  isLocked: boolean;
+  /** HLS (Mux) or direct video URL; null when locked or not yet uploaded. */
+  playbackUrl: string | null;
+  isCompleted: boolean;
+  durationSeconds: number | null;
+  position: number;
+  chapterCount: number;
+  nextChapterId: string | null;
+  chapters: PlayerChapter[];
 };
 
 export type CourseDetail = {
   id: string;
   title: string;
-  imageUrl: string;
+  imageUrl: string | null;
   description: string | null;
   category: string | null;
-  masters: string[];
+  price: number | null;
+  isFree: boolean;
+  hasAccess: boolean;
+  /** Where paid enrollment sends the student (Telegram contact for now). */
+  enrollContactUrl: string;
+  duration: string | null;
+  masters: CourseMaster[];
   chapters: CourseChapter[];
+  chapterCount: number;
 };
 
 // ---- Endpoints ----
@@ -125,6 +210,13 @@ export const api = {
     apiFetch<SignInResponse>('/api/auth/sign-in', {
       method: 'POST',
       body: { email, password },
+      auth: false,
+    }),
+
+  googleSignIn: (idToken: string) =>
+    apiFetch<SignInResponse>('/api/auth/google/native', {
+      method: 'POST',
+      body: { idToken },
       auth: false,
     }),
 
@@ -151,7 +243,25 @@ export const api = {
 
   me: () => apiFetch<{ user: SessionUser | null }>('/api/auth/me'),
 
-  home: () => apiFetch<{ courses: HomeCourse[] }>('/api/mobile/home', { auth: false }),
+  home: (params?: { title?: string; categoryId?: string; free?: boolean }) => {
+    const query = new URLSearchParams();
+    if (params?.title) query.set('title', params.title);
+    if (params?.categoryId) query.set('categoryId', params.categoryId);
+    if (params?.free) query.set('free', '1');
+    const qs = query.toString();
+    return apiFetch<{ featured: FeaturedCourse | null; courses: HomeCourse[] }>(
+      `/api/mobile/home${qs ? `?${qs}` : ''}`,
+      { auth: false },
+    );
+  },
+
+  categories: () =>
+    apiFetch<{ categories: Category[] }>('/api/mobile/categories', { auth: false }),
+
+  masters: () => apiFetch<{ masters: Master[] }>('/api/mobile/masters', { auth: false }),
+
+  master: (masterId: string) =>
+    apiFetch<MasterDetail>(`/api/mobile/masters/${masterId}`, { auth: false }),
 
   dashboard: () =>
     apiFetch<{
@@ -161,4 +271,15 @@ export const api = {
 
   course: (courseId: string) =>
     apiFetch<CourseDetail>(`/api/mobile/courses/${courseId}`),
+
+  chapter: (courseId: string, chapterId: string) =>
+    apiFetch<ChapterPlayback>(
+      `/api/mobile/courses/${courseId}/chapters/${chapterId}`,
+    ),
+
+  setChapterProgress: (courseId: string, chapterId: string, isCompleted: boolean) =>
+    apiFetch<{ isCompleted: boolean }>(
+      `/api/mobile/courses/${courseId}/chapters/${chapterId}`,
+      { method: 'PUT', body: { isCompleted } },
+    ),
 };

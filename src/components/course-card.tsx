@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ProgressBar } from '@/components/ui/progress-bar';
 import { Palette, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import type { CardMaster } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
 
 export type CourseCardProps = {
@@ -13,7 +14,7 @@ export type CourseCardProps = {
   title: string;
   imageUrl?: string | null;
   category?: string | null;
-  masters?: string[];
+  masters?: CardMaster[];
   price?: number | null;
   chaptersLength?: number;
   /** When provided, shows a progress bar instead of price. */
@@ -31,7 +32,10 @@ export function CourseCard({
   progress,
 }: CourseCardProps) {
   const theme = useTheme();
-  const masterLabel = masters && masters.length ? masters.join(', ') : 'Unknown master';
+  const masterList = masters ?? [];
+  const masterLabel = masterList.length
+    ? masterList.map((m) => m.name).join(', ')
+    : 'Unknown master';
   const showProgress = progress !== null && progress !== undefined;
   const isFree = price === 0;
 
@@ -53,9 +57,38 @@ export function CourseCard({
           </View>
 
           <View style={styles.body}>
-            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-              {masterLabel}
-            </ThemedText>
+            <View style={styles.masterRow}>
+              {masterList.length > 0 && (
+                <View style={styles.avatarStack}>
+                  {masterList.slice(0, 3).map((master, i) => (
+                    <View
+                      key={i}
+                      style={[
+                        styles.avatarWrap,
+                        { borderColor: theme.backgroundElement, marginLeft: i === 0 ? 0 : -8 },
+                      ]}>
+                      {master.profileUrl ? (
+                        <Image
+                          source={{ uri: master.profileUrl }}
+                          style={styles.avatar}
+                          contentFit="cover"
+                          transition={150}
+                        />
+                      ) : (
+                        <View style={[styles.avatar, { backgroundColor: theme.tint }]} />
+                      )}
+                    </View>
+                  ))}
+                </View>
+              )}
+              <ThemedText
+                type="small"
+                themeColor="textSecondary"
+                numberOfLines={1}
+                style={styles.masterLabel}>
+                {masterLabel}
+              </ThemedText>
+            </View>
             <ThemedText type="subtitle" style={styles.title} numberOfLines={2}>
               {title}
             </ThemedText>
@@ -132,6 +165,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.one,
     paddingBottom: Spacing.one,
     gap: Spacing.two,
+  },
+  masterRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+  },
+  avatarStack: {
+    flexDirection: 'row',
+  },
+  avatarWrap: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    overflow: 'hidden',
+  },
+  avatar: {
+    width: '100%',
+    height: '100%',
+  },
+  masterLabel: {
+    flex: 1,
   },
   title: {
     fontSize: 20,

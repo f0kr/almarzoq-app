@@ -22,6 +22,13 @@ export const Palette = {
   sageDeep: '#3f4a20',
 } as const;
 
+/** Brand gradients (mirror the design handoff's avatar/thumbnail fills). */
+export const Gradients = {
+  brand: [Palette.clay, Palette.sage] as const,
+  warm: [Palette.tan, Palette.clay] as const,
+  cover: [Palette.tan, Palette.sagePale, Palette.paper] as const,
+} as const;
+
 export const Colors = {
   light: {
     text: Palette.ink,

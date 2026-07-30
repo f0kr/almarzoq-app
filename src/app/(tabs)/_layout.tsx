@@ -18,6 +18,15 @@ export default function TabsLayout() {
         },
       }}>
       <Tabs.Screen
+        name="masters"
+        options={{
+          title: 'Masters',
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="school-outline" color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="index"
         options={{
           title: 'Discover',
@@ -32,15 +41,6 @@ export default function TabsLayout() {
           title: 'My Learning',
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="book-outline" color={color} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="account"
-        options={{
-          title: 'Account',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person-outline" color={color} size={size} />
           ),
         }}
       />

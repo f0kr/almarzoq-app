@@ -9,8 +9,10 @@ import {
   View,
 } from 'react-native';
 
+import { GoogleAuthButton } from '@/components/google-auth-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Wordmark } from '@/components/wordmark';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
@@ -64,12 +66,15 @@ export default function SignInScreen() {
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.brand}>
+            <Wordmark tagline="The art academy, in your pocket." />
+          </View>
           <View style={styles.intro}>
             <ThemedText type="title" style={styles.heading}>
               Welcome back
             </ThemedText>
             <ThemedText themeColor="textSecondary">
-              Sign in to continue learning with Almarzoq Academy.
+              Sign in to continue learning with Almrzoq Academy.
             </ThemedText>
           </View>
 
@@ -124,6 +129,16 @@ export default function SignInScreen() {
             </Link>
 
             <Button title="Sign in" onPress={onSubmit} loading={submitting} disabled={!canSubmit} />
+
+            <View style={styles.divider}>
+              <View style={[styles.line, { backgroundColor: theme.border }]} />
+              <ThemedText type="small" themeColor="textSecondary">
+                or
+              </ThemedText>
+              <View style={[styles.line, { backgroundColor: theme.border }]} />
+            </View>
+
+            <GoogleAuthButton />
           </View>
 
           <View style={styles.footer}>
@@ -153,11 +168,24 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: Spacing.four,
-    gap: Spacing.five,
-    paddingTop: Spacing.four,
+    gap: Spacing.four,
+    paddingTop: Spacing.five,
+  },
+  brand: {
+    marginBottom: Spacing.two,
   },
   intro: {
     gap: Spacing.two,
+  },
+  divider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    marginVertical: Spacing.one,
+  },
+  line: {
+    flex: 1,
+    height: StyleSheet.hairlineWidth,
   },
   heading: {
     fontSize: 36,

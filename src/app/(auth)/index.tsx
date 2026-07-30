@@ -25,7 +25,7 @@ export default function WelcomeScreen() {
             contentFit="contain"
           />
           <ThemedText type="small" themeColor="textSecondary" style={styles.eyebrow}>
-            ALMARZOQ ACADEMY
+            ALMRZOQ ACADEMY
           </ThemedText>
           <ThemedText type="title" style={styles.title}>
             Learn from the masters
