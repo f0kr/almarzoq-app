@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { ProgressBar } from '@/components/ui/progress-bar';
-import { Palette, Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { CardMaster } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
@@ -50,9 +50,7 @@ export function CourseCard({
               <View style={[styles.image, { backgroundColor: theme.backgroundSelected }]} />
             )}
             <View style={[styles.badge, { backgroundColor: theme.background }]}>
-              <ThemedText type="small" style={styles.badgeText}>
-                {category ?? 'Uncategorized'}
-              </ThemedText>
+              <ThemedText style={styles.badgeText}>{category ?? 'Uncategorized'}</ThemedText>
             </View>
           </View>
 
@@ -89,7 +87,7 @@ export function CourseCard({
                 {masterLabel}
               </ThemedText>
             </View>
-            <ThemedText type="subtitle" style={styles.title} numberOfLines={2}>
+            <ThemedText type="cardTitle" style={styles.title} numberOfLines={2}>
               {title}
             </ThemedText>
 
@@ -104,15 +102,13 @@ export function CourseCard({
                 )}
                 <View style={styles.footer}>
                   {isFree ? (
-                    <View style={styles.freePill}>
-                      <ThemedText type="smallBold" style={styles.freeText}>
+                    <View style={[styles.freePill, { backgroundColor: theme.successSurface }]}>
+                      <ThemedText style={[styles.freeText, { color: theme.success }]}>
                         Free
                       </ThemedText>
                     </View>
                   ) : (
-                    <ThemedText type="default" style={styles.price}>
-                      {formatPrice(price ?? 0)}
-                    </ThemedText>
+                    <ThemedText style={styles.price}>{formatPrice(price ?? 0)}</ThemedText>
                   )}
                   <ThemedText type="smallBold" style={{ color: theme.tint }}>
                     {isFree ? 'Start now →' : 'View course →'}
@@ -129,9 +125,9 @@ export function CourseCard({
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: 20,
+    borderRadius: Radius.card,
     borderWidth: 1,
-    padding: Spacing.two,
+    padding: 12,
     gap: Spacing.two,
   },
   pressed: {
@@ -150,16 +146,16 @@ const styles = StyleSheet.create({
   },
   badge: {
     position: 'absolute',
-    top: Spacing.two,
-    left: Spacing.two,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: 4,
-    borderRadius: 999,
-    opacity: 0.95,
+    top: 10,
+    left: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: Radius.chip,
+    opacity: 0.92,
   },
   badgeText: {
+    fontFamily: Fonts.sansSemibold,
     fontSize: 11,
-    fontWeight: '600',
   },
   body: {
     paddingHorizontal: Spacing.one,
@@ -189,8 +185,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   title: {
-    fontSize: 20,
-    lineHeight: 26,
+    marginBottom: 10,
   },
   footer: {
     flexDirection: 'row',
@@ -199,15 +194,16 @@ const styles = StyleSheet.create({
     marginTop: Spacing.one,
   },
   price: {
-    fontWeight: '700',
+    fontFamily: Fonts.sansSemibold,
+    fontSize: 16,
   },
   freePill: {
-    backgroundColor: Palette.sage,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 6,
-    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: Radius.chip,
   },
   freeText: {
-    color: Palette.sagePale,
+    fontFamily: Fonts.sansSemibold,
+    fontSize: 12,
   },
 });

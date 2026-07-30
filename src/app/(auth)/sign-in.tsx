@@ -15,7 +15,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Wordmark } from '@/components/wordmark';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
-import { Spacing } from '@/constants/theme';
+import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, api } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -69,40 +69,31 @@ export default function SignInScreen() {
           <View style={styles.brand}>
             <Wordmark tagline="The art academy, in your pocket." />
           </View>
-          <View style={styles.intro}>
-            <ThemedText type="title" style={styles.heading}>
-              Welcome back
-            </ThemedText>
-            <ThemedText themeColor="textSecondary">
-              Sign in to continue learning with Almrzoq Academy.
-            </ThemedText>
-          </View>
+          <ThemedText style={styles.heading}>Welcome back</ThemedText>
 
           <View style={styles.form}>
             <TextField
-              label="Email"
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
-              placeholder="you@example.com"
+              placeholder="Email"
               editable={!submitting}
             />
             <TextField
-              label="Password"
               value={password}
               onChangeText={setPassword}
               secureTextEntry
               autoComplete="password"
-              placeholder="Your password"
+              placeholder="Password"
               editable={!submitting}
               onSubmitEditing={() => canSubmit && onSubmit()}
               returnKeyType="go"
             />
 
             {error && (
-              <ThemedText type="small" style={styles.error}>
+              <ThemedText type="small" themeColor="danger">
                 {error}
               </ThemedText>
             )}
@@ -132,9 +123,7 @@ export default function SignInScreen() {
 
             <View style={styles.divider}>
               <View style={[styles.line, { backgroundColor: theme.border }]} />
-              <ThemedText type="small" themeColor="textSecondary">
-                or
-              </ThemedText>
+              <ThemedText style={[styles.dividerLabel, { color: theme.textMuted }]}>or</ThemedText>
               <View style={[styles.line, { backgroundColor: theme.border }]} />
             </View>
 
@@ -142,13 +131,13 @@ export default function SignInScreen() {
           </View>
 
           <View style={styles.footer}>
-            <ThemedText type="small" themeColor="textSecondary">
-              Don&apos;t have an account?{' '}
+            <ThemedText style={[styles.footerText, { color: theme.textSecondary }]}>
+              New to Almrzoq?{' '}
             </ThemedText>
             <Link href="/sign-up" asChild>
               <Pressable>
-                <ThemedText type="smallBold" style={{ color: theme.tint }}>
-                  Sign up
+                <ThemedText style={[styles.footerAction, { color: theme.tint }]}>
+                  Create account
                 </ThemedText>
               </Pressable>
             </Link>
@@ -167,35 +156,35 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: Spacing.four,
-    gap: Spacing.four,
-    paddingTop: Spacing.five,
+    paddingHorizontal: 28,
+    paddingTop: Spacing.six,
+    paddingBottom: Spacing.five,
+    gap: Spacing.three,
   },
   brand: {
-    marginBottom: Spacing.two,
-  },
-  intro: {
-    gap: Spacing.two,
+    marginBottom: Spacing.four,
   },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.three,
-    marginVertical: Spacing.one,
+    gap: 12,
+    marginVertical: Spacing.two,
+  },
+  dividerLabel: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
   },
   line: {
     flex: 1,
-    height: StyleSheet.hairlineWidth,
+    height: 1,
   },
   heading: {
-    fontSize: 36,
-    lineHeight: 40,
+    fontFamily: Fonts.display,
+    fontSize: 22,
+    lineHeight: 27,
   },
   form: {
-    gap: Spacing.three,
-  },
-  error: {
-    color: '#c0392b',
+    gap: 12,
   },
   forgot: {
     alignSelf: 'flex-start',
@@ -204,5 +193,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    marginTop: Spacing.four,
+  },
+  footerText: {
+    fontFamily: Fonts.sans,
+    fontSize: 13.5,
+  },
+  footerAction: {
+    fontFamily: Fonts.sansSemibold,
+    fontSize: 13.5,
   },
 });

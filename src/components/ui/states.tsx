@@ -2,7 +2,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/button';
-import { Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export function LoadingState() {
@@ -17,8 +17,8 @@ export function LoadingState() {
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   return (
     <View style={styles.center}>
-      <ThemedText type="subtitle" style={styles.emoji}>
-        ⚠️
+      <ThemedText type="sectionTitle" style={styles.text}>
+        Something went wrong
       </ThemedText>
       <ThemedText themeColor="textSecondary" style={styles.text}>
         {message}
@@ -32,17 +32,38 @@ export function ErrorState({ message, onRetry }: { message: string; onRetry?: ()
   );
 }
 
-export function EmptyState({ title, subtitle }: { title: string; subtitle?: string }) {
+/**
+ * The handoff draws every "nothing here" case the same way: a dashed stone
+ * outline with one line of grey text, optionally ending in a clay action.
+ * It sits inline in the list, not centred in the viewport.
+ */
+export function EmptyState({
+  title,
+  subtitle,
+  actionLabel,
+  onAction,
+}: {
+  title: string;
+  subtitle?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}) {
+  const theme = useTheme();
+
   return (
-    <View style={styles.center}>
-      <ThemedText type="subtitle" style={styles.heading}>
+    <View style={[styles.dashed, { borderColor: theme.borderStrong }]}>
+      <ThemedText style={[styles.dashedText, { color: theme.textSecondary }]}>
         {title}
+        {subtitle ? ` — ${subtitle}` : ''}
+        {actionLabel && onAction ? ' ' : ''}
+        {actionLabel && onAction ? (
+          <ThemedText
+            onPress={onAction}
+            style={[styles.dashedAction, { color: theme.tint }]}>
+            {actionLabel}
+          </ThemedText>
+        ) : null}
       </ThemedText>
-      {subtitle && (
-        <ThemedText themeColor="textSecondary" style={styles.text}>
-          {subtitle}
-        </ThemedText>
-      )}
     </View>
   );
 }
@@ -55,17 +76,27 @@ const styles = StyleSheet.create({
     padding: Spacing.four,
     gap: Spacing.three,
   },
-  emoji: {
-    fontSize: 40,
-  },
-  heading: {
-    textAlign: 'center',
-  },
   text: {
     textAlign: 'center',
   },
   action: {
     alignSelf: 'stretch',
     paddingHorizontal: Spacing.five,
+  },
+  dashed: {
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderRadius: Radius.tile,
+    padding: Spacing.four,
+  },
+  dashedText: {
+    fontFamily: Fonts.sans,
+    fontSize: 13,
+    lineHeight: 19,
+    textAlign: 'center',
+  },
+  dashedAction: {
+    fontFamily: Fonts.sansSemibold,
+    fontSize: 13,
   },
 });

@@ -8,14 +8,17 @@ import { GradientAvatar } from '@/components/gradient-avatar';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
-import { Palette, Spacing } from '@/constants/theme';
+import { Wordmark } from '@/components/wordmark';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
 import { api, type Master } from '@/lib/api';
+import { useSession } from '@/lib/session';
 
 export default function MastersScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { user } = useSession();
   const [query, setQuery] = useState('');
   const { data, loading, error, refetch } = useAsync(() => api.masters());
 
@@ -28,77 +31,79 @@ export default function MastersScreen() {
     );
   }, [data, query]);
 
-  if (loading && !data) {
-    return (
-      <ThemedView style={styles.container}>
-        <LoadingState />
-      </ThemedView>
-    );
-  }
-
-  if (error && !data) {
-    return (
-      <ThemedView style={styles.container}>
-        <ErrorState message={error} onRetry={refetch} />
-      </ThemedView>
-    );
-  }
-
   return (
     <ThemedView style={styles.container}>
-      <View style={[styles.header, { paddingTop: insets.top + Spacing.three }]}>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.eyebrow}>
-          MASTERS
-        </ThemedText>
-        <ThemedText type="title" style={styles.heading}>
-          Meet the masters
-        </ThemedText>
-        <ThemedText themeColor="textSecondary">
-          Explore the mentors behind our courses.
-        </ThemedText>
-        <View
-          style={[
-            styles.field,
-            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-          ]}>
-          <Ionicons name="search" size={18} color={theme.textSecondary} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Search masters by name, title, or bio"
-            placeholderTextColor={theme.textSecondary}
-            style={[styles.input, { color: theme.text }]}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
-          />
-          {query.length > 0 && (
-            <Pressable onPress={() => setQuery('')} hitSlop={8}>
-              <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
-            </Pressable>
-          )}
-        </View>
+      <View style={[styles.appBar, { paddingTop: insets.top + Spacing.two }]}>
+        <Wordmark size={21} />
+        <Link href="/account" asChild>
+          <Pressable hitSlop={8} accessibilityLabel="Profile">
+            <GradientAvatar
+              uri={user?.imageUrl}
+              size={38}
+              style={[styles.avatarRing, { borderColor: theme.backgroundElement }]}
+            />
+          </Pressable>
+        </Link>
       </View>
 
-      <FlatList
-        data={masters}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.content}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        renderItem={({ item }) => <MasterCard master={item} />}
-        ItemSeparatorComponent={() => <View style={{ height: Spacing.three }} />}
-        ListEmptyComponent={
-          <EmptyState
-            title={query ? 'No masters match your search' : 'No masters yet'}
-            subtitle={
-              query
-                ? 'Try a different name, title, or keyword.'
-                : 'New mentors are on the way. Check back soon.'
-            }
-          />
-        }
-      />
+      {loading && !data ? (
+        <LoadingState />
+      ) : error && !data ? (
+        <ErrorState message={error} onRetry={refetch} />
+      ) : (
+        <FlatList
+          data={masters}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          ListHeaderComponent={
+            <View style={styles.listHeader}>
+              <ThemedText type="title">
+                Meet the{' '}
+                <ThemedText style={[styles.headingAccent, { color: theme.tint }]}>
+                  masters
+                </ThemedText>
+              </ThemedText>
+              <ThemedText style={[styles.lede, { color: theme.textSecondary }]}>
+                Practicing artists who teach what they do.
+              </ThemedText>
+
+              {/* Not in the handoff, but kept — the mockup never covered search here. */}
+              <View
+                style={[
+                  styles.field,
+                  { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+                ]}>
+                <Ionicons name="search" size={15} color={theme.textSecondary} />
+                <TextInput
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder="Search masters…"
+                  placeholderTextColor={theme.textMuted}
+                  style={[styles.input, { color: theme.text }]}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType="search"
+                />
+                {query.length > 0 && (
+                  <Pressable onPress={() => setQuery('')} hitSlop={8}>
+                    <Ionicons name="close-circle" size={16} color={theme.textMuted} />
+                  </Pressable>
+                )}
+              </View>
+            </View>
+          }
+          renderItem={({ item }) => <MasterCard master={item} />}
+          ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+          ListEmptyComponent={
+            <EmptyState
+              title={query ? 'No masters match your search' : 'No masters yet'}
+              subtitle={query ? 'try a different name' : 'check back soon'}
+            />
+          }
+        />
+      )}
     </ThemedView>
   );
 }
@@ -108,178 +113,137 @@ function MasterCard({ master }: { master: Master }) {
 
   return (
     <Link href={`/master/${master.id}`} asChild>
-      <Pressable style={({ pressed }) => pressed && styles.pressed}>
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-          ]}>
-          <View style={[styles.accent, { backgroundColor: theme.tint }]} />
-          <GradientAvatar uri={master.profileUrl} size={60} radius={16} />
-
-          <View style={styles.cardBody}>
-            <View style={styles.metaRow}>
-              <View style={[styles.teacherBadge, { backgroundColor: theme.tint }]}>
-                <ThemedText type="small" style={styles.teacherBadgeText}>
-                  Teacher
-                </ThemedText>
-              </View>
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.flex}>
-                {master.title ?? 'Title coming soon'}
-              </ThemedText>
-            </View>
-
-            <ThemedText type="subtitle" style={styles.name} numberOfLines={1}>
+      <Pressable
+        style={({ pressed }) => [
+          styles.card,
+          { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+          pressed && { borderColor: theme.borderStrong },
+        ]}>
+        <View style={styles.cardTop}>
+          <GradientAvatar uri={master.profileUrl} size={56} radius={16} />
+          <View style={styles.cardHeadings}>
+            <ThemedText type="sectionTitle" numberOfLines={1}>
               {master.name}
             </ThemedText>
-
-            <View style={styles.pills}>
-              <StatPill
-                color={theme.tint}
-                label={`${master.courseCount} ${master.courseCount === 1 ? 'course' : 'courses'}`}
-              />
-              <StatPill
-                color={Palette.sage}
-                label={`${master.studentCount} ${master.studentCount === 1 ? 'student' : 'students'}`}
-              />
-            </View>
-
-            {master.bio && (
-              <ThemedText type="small" themeColor="textSecondary" numberOfLines={2}>
-                {master.bio}
-              </ThemedText>
-            )}
+            <ThemedText
+              style={[styles.spec, { color: theme.textSecondary }]}
+              numberOfLines={1}>
+              {master.title ?? 'Title coming soon'}
+            </ThemedText>
           </View>
+          <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
+        </View>
 
-          <Ionicons name="chevron-forward" size={20} color={theme.tint} />
+        <View style={styles.pills}>
+          <StatPill
+            background={theme.backgroundSelected}
+            color={theme.tint}
+            label={`${master.courseCount} ${master.courseCount === 1 ? 'course' : 'courses'}`}
+          />
+          <StatPill
+            background={theme.successSurface}
+            color={theme.success}
+            label={`${master.studentCount} ${master.studentCount === 1 ? 'student' : 'students'}`}
+          />
         </View>
       </Pressable>
     </Link>
   );
 }
 
-function StatPill({ color, label }: { color: string; label: string }) {
-  const theme = useTheme();
+function StatPill({
+  background,
+  color,
+  label,
+}: {
+  background: string;
+  color: string;
+  label: string;
+}) {
   return (
-    <View style={[styles.statPill, { backgroundColor: theme.background, borderColor: theme.border }]}>
-      <View style={[styles.dot, { backgroundColor: color }]} />
-      <ThemedText type="small" themeColor="textSecondary">
-        {label}
-      </ThemedText>
+    <View style={[styles.statPill, { backgroundColor: background }]}>
+      <ThemedText style={[styles.statPillText, { color }]}>{label}</ThemedText>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  container: { flex: 1 },
+  appBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 11,
+    paddingHorizontal: 20,
+    paddingBottom: 12,
   },
-  header: {
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.two,
+  avatarRing: { borderWidth: 2 },
+  listHeader: {
+    gap: Spacing.one,
+    paddingBottom: Spacing.three,
   },
-  eyebrow: {
-    letterSpacing: 2,
-    fontSize: 11,
+  headingAccent: {
+    fontFamily: Fonts.displayItalic,
+    fontSize: 25,
   },
-  heading: {
-    fontSize: 36,
-    lineHeight: 40,
+  lede: {
+    fontFamily: Fonts.sans,
+    fontSize: 13,
   },
   field: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    height: 46,
-    borderRadius: 999,
+    gap: 9,
+    borderRadius: Radius.chip,
     borderWidth: 1,
     paddingHorizontal: Spacing.three,
+    paddingVertical: 11,
     marginTop: Spacing.two,
   },
   input: {
     flex: 1,
-    fontSize: 15,
+    minWidth: 0,
+    fontFamily: Fonts.sans,
+    fontSize: 13.5,
     paddingVertical: 0,
   },
   content: {
-    padding: Spacing.four,
-    paddingTop: Spacing.three,
+    paddingHorizontal: 20,
+    paddingTop: Spacing.one,
+    paddingBottom: Spacing.six,
     flexGrow: 1,
   },
-  pressed: {
-    opacity: 0.9,
-  },
   card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    borderRadius: 20,
+    borderRadius: Radius.card,
     borderWidth: 1,
     padding: Spacing.three,
-    paddingLeft: Spacing.four,
-    overflow: 'hidden',
   },
-  accent: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 4,
-  },
-  avatarWrap: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    overflow: 'hidden',
-  },
-  avatar: {
-    width: '100%',
-    height: '100%',
-  },
-  cardBody: {
-    flex: 1,
-    gap: Spacing.one,
-  },
-  metaRow: {
+  cardTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
+    gap: 14,
   },
-  flex: {
+  cardHeadings: {
     flex: 1,
+    minWidth: 0,
+    gap: 2,
   },
-  teacherBadge: {
-    paddingHorizontal: Spacing.two,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  teacherBadgeText: {
-    color: Palette.cream,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
-  name: {
-    fontSize: 22,
-    lineHeight: 28,
+  spec: {
+    fontFamily: Fonts.sans,
+    fontSize: 12.5,
   },
   pills: {
     flexDirection: 'row',
     gap: Spacing.two,
-    marginVertical: Spacing.one,
+    marginTop: 12,
   },
   statPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: Spacing.two,
+    borderRadius: Radius.chip,
+    paddingHorizontal: 11,
     paddingVertical: 4,
   },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+  statPillText: {
+    fontFamily: Fonts.sansSemibold,
+    fontSize: 11,
   },
 });

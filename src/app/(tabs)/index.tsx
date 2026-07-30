@@ -10,6 +10,7 @@ import { GradientAvatar } from '@/components/gradient-avatar';
 import { SearchInput } from '@/components/search-input';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { Wordmark } from '@/components/wordmark';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
@@ -50,19 +51,17 @@ export default function DiscoverScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      {/* Fixed app bar: brand on the left, profile on the right */}
-      <View
-        style={[
-          styles.appBar,
-          { paddingTop: insets.top + Spacing.two, borderBottomColor: theme.border },
-        ]}>
-        <ThemedText type="smallBold" style={styles.brand} numberOfLines={1}>
-          ALMRZOQ ACADEMY
-        </ThemedText>
+      {/* Fixed app bar: wordmark on the left, profile on the right */}
+      <View style={[styles.appBar, { paddingTop: insets.top + Spacing.two }]}>
+        <Wordmark size={21} />
 
         <Link href="/account" asChild>
-          <Pressable hitSlop={8} style={styles.avatarButton}>
-            <GradientAvatar uri={user?.imageUrl} size={38} style={styles.avatarRing} />
+          <Pressable hitSlop={8} accessibilityLabel="Profile" style={styles.avatarButton}>
+            <GradientAvatar
+              uri={user?.imageUrl}
+              size={38}
+              style={[styles.avatarRing, { borderColor: theme.backgroundElement }]}
+            />
           </Pressable>
         </Link>
       </View>
@@ -84,7 +83,7 @@ export default function DiscoverScreen() {
             <Categories items={categories} activeId={categoryId} onSelect={setCategoryId} />
             {featured && <FeaturedBanner course={featured} />}
             {courses.length > 0 && (
-              <ThemedText type="subtitle" style={styles.resultsLabel}>
+              <ThemedText type="sectionTitle" style={styles.resultsLabel}>
                 {resultsLabel}
               </ThemedText>
             )}
@@ -115,10 +114,7 @@ export default function DiscoverScreen() {
           ) : error ? (
             <ErrorState message={error} onRetry={refetch} />
           ) : (
-            <EmptyState
-              title="No courses found"
-              subtitle="Try a different search or category."
-            />
+            <EmptyState title="No courses match" subtitle="try clearing filters" />
           )
         }
       />
@@ -134,33 +130,28 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: Spacing.four,
-    paddingBottom: Spacing.two,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  brand: {
-    fontSize: 15,
-    letterSpacing: 1.5,
+    gap: 11,
+    paddingHorizontal: 20,
+    paddingBottom: 12,
   },
   avatarButton: {
     borderRadius: 999,
   },
   avatarRing: {
     borderWidth: 2,
-    borderColor: '#ffffff',
   },
   listHeader: {
     gap: Spacing.two,
-    paddingBottom: Spacing.three,
+    paddingBottom: Spacing.two,
   },
   resultsLabel: {
     fontSize: 18,
     marginTop: Spacing.two,
-    marginBottom: Spacing.two,
+    marginBottom: Spacing.one,
   },
   content: {
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
+    paddingHorizontal: 20,
+    paddingTop: Spacing.one,
     paddingBottom: Spacing.six,
     flexGrow: 1,
   },

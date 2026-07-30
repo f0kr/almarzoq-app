@@ -12,7 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Toast } from '@/components/ui/toast';
 import { ErrorState, LoadingState } from '@/components/ui/states';
-import { Palette, Spacing } from '@/constants/theme';
+import { Fonts, Palette, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAsync } from '@/hooks/use-async';
 import { useFavourite } from '@/lib/favourites';
@@ -116,7 +116,7 @@ export default function CourseDetailScreen() {
         <View style={styles.body}>
           {data.category && (
             <View style={[styles.catChip, { backgroundColor: theme.backgroundSelected }]}>
-              <ThemedText type="small" style={{ color: theme.tint, fontWeight: '600' }}>
+              <ThemedText style={[styles.catChipText, { color: theme.tint }]}>
                 {data.category}
               </ThemedText>
             </View>
@@ -135,7 +135,7 @@ export default function CourseDetailScreen() {
               By <ThemedText type="smallBold">{masterLabel}</ThemedText>
             </ThemedText>
             {primaryMaster && (
-              <Ionicons name="chevron-forward" size={13} color={theme.textSecondary} />
+              <Ionicons name="chevron-forward" size={13} color={theme.textMuted} />
             )}
           </Pressable>
 
@@ -151,7 +151,7 @@ export default function CourseDetailScreen() {
             </ThemedText>
           )}
 
-          <ThemedText type="subtitle" style={styles.sectionTitle}>
+          <ThemedText type="sectionTitle" style={styles.sectionTitle}>
             Chapters
           </ThemedText>
           <View style={styles.chapters}>
@@ -183,10 +183,10 @@ export default function CourseDetailScreen() {
           },
         ]}>
         <View>
-          <ThemedText type="subtitle" style={styles.priceBig}>
+          <ThemedText style={styles.priceBig}>
             {data.isFree ? 'Free' : formatPrice(data.price ?? 0)}
           </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
+          <ThemedText style={[styles.priceSub, { color: theme.textSecondary }]}>
             {data.isFree ? 'no payment needed' : 'one-time'}
           </ThemedText>
         </View>
@@ -194,12 +194,10 @@ export default function CourseDetailScreen() {
           onPress={onEnroll}
           style={({ pressed }) => [
             styles.cta,
-            { backgroundColor: canAccess ? Palette.sage : theme.tint },
+            { backgroundColor: canAccess ? theme.success : theme.tint },
             pressed && styles.pressed,
           ]}>
-          <ThemedText type="smallBold" style={styles.ctaText}>
-            {ctaLabel}
-          </ThemedText>
+          <ThemedText style={[styles.ctaText, { color: theme.onTint }]}>{ctaLabel}</ThemedText>
         </Pressable>
       </View>
 
@@ -209,14 +207,11 @@ export default function CourseDetailScreen() {
 }
 
 function Stat({ value, label }: { value: string; label: string }) {
+  const theme = useTheme();
   return (
     <View style={styles.stat}>
-      <ThemedText type="smallBold" style={styles.statValue}>
-        {value}
-      </ThemedText>
-      <ThemedText type="small" themeColor="textSecondary" style={styles.statLabel}>
-        {label}
-      </ThemedText>
+      <ThemedText style={styles.statValue}>{value}</ThemedText>
+      <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>{label}</ThemedText>
     </View>
   );
 }
@@ -243,26 +238,22 @@ function ChapterRow({
         { backgroundColor: theme.backgroundElement, borderColor: theme.border },
         pressed && styles.pressed,
       ]}>
-      <View style={[styles.chapterNum, { backgroundColor: theme.background }]}>
-        <ThemedText type="small" style={{ color: theme.tint, fontWeight: '700' }}>
-          {num}
-        </ThemedText>
+      <View style={[styles.chapterNum, { backgroundColor: theme.backgroundAlt }]}>
+        <ThemedText style={[styles.chapterNumText, { color: theme.tint }]}>{num}</ThemedText>
       </View>
       <ThemedText
-        style={[styles.chapterTitle, chapter.isLocked && { color: theme.textSecondary }]}
+        style={[styles.chapterTitle, chapter.isLocked && { color: theme.textMuted }]}
         numberOfLines={2}>
         {chapter.title}
       </ThemedText>
       {chapter.isLocked ? (
-        <Ionicons name="lock-closed" size={18} color={theme.textSecondary} />
+        <Ionicons name="lock-closed" size={16} color={theme.textMuted} />
       ) : freePreview ? (
-        <View style={styles.freePill}>
-          <ThemedText type="small" style={styles.freePillText}>
-            Free
-          </ThemedText>
+        <View style={[styles.freePill, { backgroundColor: theme.successSurface }]}>
+          <ThemedText style={[styles.freePillText, { color: theme.success }]}>Free</ThemedText>
         </View>
       ) : (
-        <Ionicons name="play-circle" size={20} color={theme.tint} />
+        <Ionicons name="play-circle" size={17} color={theme.tint} />
       )}
     </Pressable>
   );
@@ -291,15 +282,17 @@ const styles = StyleSheet.create({
   },
   catChip: {
     alignSelf: 'flex-start',
-    paddingHorizontal: Spacing.two,
-    paddingVertical: 4,
-    borderRadius: 999,
-    marginBottom: Spacing.two,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: Radius.chip,
+    marginBottom: 10,
+  },
+  catChipText: {
+    fontFamily: Fonts.sansSemibold,
+    fontSize: 11.5,
   },
   title: {
-    fontSize: 26,
-    lineHeight: 30,
-    marginBottom: Spacing.three,
+    marginBottom: 12,
   },
   masterRow: {
     flexDirection: 'row',
@@ -309,47 +302,65 @@ const styles = StyleSheet.create({
   },
   stats: {
     flexDirection: 'row',
-    gap: Spacing.five,
-    paddingVertical: Spacing.three,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 22,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
     marginBottom: Spacing.three,
   },
   stat: { gap: 2 },
-  statValue: { fontSize: 15 },
-  statLabel: { fontSize: 11 },
+  statValue: {
+    fontFamily: Fonts.sansBold,
+    fontSize: 15,
+  },
+  statLabel: {
+    fontFamily: Fonts.sans,
+    fontSize: 11,
+  },
   description: {
+    fontSize: 13.5,
     lineHeight: 22,
     marginBottom: Spacing.four,
   },
   sectionTitle: {
     fontSize: 18,
-    marginBottom: Spacing.three,
+    marginBottom: 12,
   },
-  chapters: { gap: Spacing.two },
+  chapters: { gap: 9 },
   chapterRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.three,
-    borderRadius: 13,
+    gap: 12,
+    borderRadius: Radius.chapter,
     borderWidth: 1,
-    padding: Spacing.three,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
   },
   chapterNum: {
     width: 26,
     height: 26,
-    borderRadius: 999,
+    borderRadius: Radius.chip,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chapterTitle: { flex: 1, fontSize: 14 },
-  freePill: {
-    backgroundColor: Palette.sagePale,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: 3,
-    borderRadius: 999,
+  chapterNumText: {
+    fontFamily: Fonts.sansBold,
+    fontSize: 12,
   },
-  freePillText: { color: Palette.sageDeep, fontSize: 10.5, fontWeight: '600' },
+  chapterTitle: {
+    flex: 1,
+    fontFamily: Fonts.sansMedium,
+    fontSize: 13.5,
+  },
+  freePill: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: Radius.chip,
+  },
+  freePillText: {
+    fontFamily: Fonts.sansSemibold,
+    fontSize: 10.5,
+  },
   bottomBar: {
     position: 'absolute',
     left: 0,
@@ -357,18 +368,29 @@ const styles = StyleSheet.create({
     bottom: 0,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.three,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 14,
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    borderTopWidth: 1,
   },
-  priceBig: { fontSize: 22, lineHeight: 26 },
+  priceBig: {
+    fontFamily: Fonts.display,
+    fontSize: 22,
+    lineHeight: 26,
+  },
+  priceSub: {
+    fontFamily: Fonts.sansMedium,
+    fontSize: 11,
+  },
   cta: {
     marginLeft: 'auto',
-    borderRadius: 999,
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.three,
+    borderRadius: Radius.chip,
+    paddingHorizontal: 28,
+    paddingVertical: 14,
   },
-  ctaText: { color: Palette.cream, fontSize: 15 },
+  ctaText: {
+    fontFamily: Fonts.sansSemibold,
+    fontSize: 15,
+  },
   pressed: { opacity: 0.85 },
 });

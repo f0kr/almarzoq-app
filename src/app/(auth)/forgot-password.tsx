@@ -12,7 +12,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
-import { Spacing } from '@/constants/theme';
+import { Fonts, Spacing } from '@/constants/theme';
 import { api } from '@/lib/api';
 
 export default function ForgotPasswordScreen() {
@@ -66,9 +66,7 @@ export default function ForgotPasswordScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.intro}>
-            <ThemedText type="title" style={styles.heading}>
-              Reset password
-            </ThemedText>
+            <ThemedText style={styles.heading}>Reset password</ThemedText>
             <ThemedText themeColor="textSecondary">
               Enter your email and we&apos;ll send you a reset link.
             </ThemedText>
@@ -76,20 +74,19 @@ export default function ForgotPasswordScreen() {
 
           <View style={styles.form}>
             <TextField
-              label="Email"
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
-              placeholder="you@example.com"
+              placeholder="Email"
               editable={!submitting}
               onSubmitEditing={() => canSubmit && onSubmit()}
               returnKeyType="go"
             />
 
             {error && (
-              <ThemedText type="small" style={styles.error}>
+              <ThemedText type="small" themeColor="danger">
                 {error}
               </ThemedText>
             )}
@@ -115,22 +112,21 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: Spacing.four,
-    gap: Spacing.five,
-    paddingTop: Spacing.four,
+    paddingHorizontal: 28,
+    paddingTop: Spacing.five,
+    paddingBottom: Spacing.five,
+    gap: Spacing.four,
   },
   intro: {
     gap: Spacing.two,
   },
   heading: {
-    fontSize: 36,
-    lineHeight: 40,
+    fontFamily: Fonts.display,
+    fontSize: 22,
+    lineHeight: 27,
   },
   form: {
-    gap: Spacing.three,
-  },
-  error: {
-    color: '#c0392b',
+    gap: 12,
   },
   success: {
     flex: 1,

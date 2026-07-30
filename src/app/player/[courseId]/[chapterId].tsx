@@ -10,7 +10,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Toast } from '@/components/ui/toast';
 import { ErrorState, LoadingState } from '@/components/ui/states';
-import { Palette, Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
 import { api, type PlayerChapter } from '@/lib/api';
@@ -172,13 +172,12 @@ export default function PlayerScreen() {
             style={({ pressed }) => [
               styles.markBtn,
               completed
-                ? { backgroundColor: Palette.sage, borderColor: Palette.sage }
-                : { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+                ? { backgroundColor: theme.success, borderColor: theme.success }
+                : { backgroundColor: theme.backgroundElement, borderColor: theme.borderStrong },
               pressed && styles.pressed,
             ]}>
             <ThemedText
-              type="smallBold"
-              style={{ color: completed ? Palette.cream : theme.text }}>
+              style={[styles.markLabel, { color: completed ? theme.onTint : theme.text }]}>
               {completed ? 'Completed ✓' : 'Mark as complete'}
             </ThemedText>
           </Pressable>
@@ -225,11 +224,11 @@ function ChapterRow({
   const len = formatMinutes(chapter.durationSeconds);
 
   const iconColor = active
-    ? Palette.cream
+    ? theme.onTint
     : chapter.isLocked
-      ? theme.textSecondary
+      ? theme.textMuted
       : chapter.isCompleted
-        ? Palette.sage
+        ? theme.success
         : theme.textSecondary;
 
   const icon = active
@@ -250,18 +249,17 @@ function ChapterRow({
           : { backgroundColor: theme.backgroundElement, borderColor: theme.border },
         pressed && !active && styles.pressed,
       ]}>
-      <Ionicons name={icon} size={18} color={iconColor} />
+      <Ionicons name={icon} size={16} color={iconColor} />
       <ThemedText
-        type="small"
         style={[
           styles.rowTitle,
           {
+            fontFamily: active ? Fonts.sansSemibold : Fonts.sansMedium,
             color: active
-              ? Palette.cream
+              ? theme.onTint
               : chapter.isLocked
-                ? theme.textSecondary
+                ? theme.textMuted
                 : theme.text,
-            fontWeight: active ? '600' : '500',
           },
         ]}
         numberOfLines={1}>
@@ -269,8 +267,7 @@ function ChapterRow({
       </ThemedText>
       {len ? (
         <ThemedText
-          type="small"
-          style={{ color: active ? 'rgba(252,250,247,0.8)' : theme.textSecondary }}>
+          style={[styles.rowLen, { color: active ? theme.onTint : theme.textSecondary }]}>
           {len}
         </ThemedText>
       ) : null}
@@ -300,6 +297,7 @@ const styles = StyleSheet.create({
   videoWrap: {
     width: '100%',
     aspectRatio: 16 / 9,
+    // Fixed letterbox — video always sits on dark, in either theme.
     backgroundColor: '#26231f',
   },
   video: {
@@ -317,11 +315,15 @@ const styles = StyleSheet.create({
   chapterTitle: { fontSize: 21, marginBottom: 5 },
   meta: { marginBottom: Spacing.three },
   markBtn: {
-    borderRadius: 999,
+    borderRadius: Radius.chip,
     borderWidth: 1,
-    paddingVertical: Spacing.three,
+    paddingVertical: 13,
     alignItems: 'center',
-    marginBottom: Spacing.four,
+    marginBottom: Spacing.three,
+  },
+  markLabel: {
+    fontFamily: Fonts.sansSemibold,
+    fontSize: 14,
   },
   track: {
     height: 7,
@@ -335,12 +337,17 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.three,
+    gap: 11,
     borderRadius: 12,
     borderWidth: 1,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
   },
   rowTitle: { flex: 1, fontSize: 13 },
+  rowLen: {
+    fontFamily: Fonts.sans,
+    fontSize: 11,
+    opacity: 0.75,
+  },
   pressed: { opacity: 0.85 },
 });

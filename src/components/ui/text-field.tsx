@@ -2,24 +2,33 @@ import { useState } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type TextFieldProps = TextInputProps & {
-  label: string;
+  /**
+   * Optional visible label. The handoff's forms are placeholder-only, so most
+   * callers omit this — but the field still needs an accessible name, which
+   * falls back to `placeholder` for screen readers.
+   */
+  label?: string;
 };
 
-export function TextField({ label, style, ...rest }: TextFieldProps) {
+export function TextField({ label, style, placeholder, ...rest }: TextFieldProps) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
 
   return (
     <View style={styles.wrapper}>
-      <ThemedText type="smallBold" themeColor="textSecondary">
-        {label}
-      </ThemedText>
+      {label && (
+        <ThemedText type="smallBold" themeColor="textSecondary">
+          {label}
+        </ThemedText>
+      )}
       <TextInput
-        placeholderTextColor={theme.textSecondary}
+        placeholder={placeholder}
+        placeholderTextColor={theme.textMuted}
+        accessibilityLabel={label ?? placeholder}
         style={[
           styles.input,
           {
@@ -42,10 +51,11 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
   },
   input: {
-    height: 52,
-    borderRadius: 14,
-    borderWidth: 1.5,
+    borderRadius: Radius.field,
+    borderWidth: 1,
     paddingHorizontal: Spacing.three,
-    fontSize: 16,
+    paddingVertical: 14,
+    fontFamily: Fonts.sans,
+    fontSize: 14,
   },
 });

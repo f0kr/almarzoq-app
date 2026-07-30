@@ -5,21 +5,26 @@ import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
- * The "Almrzoq" brand wordmark — serif, with the "mrzoq" stem italicised in the
- * brand tint, matching the design handoff. Optional tagline underneath.
+ * The "Almrzoq" brand wordmark — Playfair Display, with the "mrzoq" stem set
+ * in italic clay. Note the spelling: the design mock reads "Almarzoq", but the
+ * real brand drops the first "a" (cf. almrzoq.academy, t.me/AlmrzoqAcademy).
+ *
+ * `size` 34 is the auth lockup; 21 is the in-app bar.
  */
 export function Wordmark({ tagline, size = 34 }: { tagline?: string; size?: number }) {
   const theme = useTheme();
+
   return (
     <View style={styles.wrap}>
-      <ThemedText style={[styles.brand, { fontSize: size, lineHeight: size * 1.1 }]}>
+      <ThemedText style={{ fontFamily: Fonts.display, fontSize: size, lineHeight: size * 1.16 }}>
         Al
-        <ThemedText style={[styles.brand, styles.italic, { fontSize: size, color: theme.tint }]}>
+        <ThemedText
+          style={{ fontFamily: Fonts.displayItalic, fontSize: size, color: theme.tint }}>
           mrzoq
         </ThemedText>
       </ThemedText>
       {tagline && (
-        <ThemedText type="small" themeColor="textSecondary">
+        <ThemedText themeColor="textSecondary" style={styles.tagline}>
           {tagline}
         </ThemedText>
       )}
@@ -28,12 +33,6 @@ export function Wordmark({ tagline, size = 34 }: { tagline?: string; size?: numb
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: Spacing.one },
-  brand: {
-    fontFamily: Fonts?.serif,
-    fontWeight: '600',
-  },
-  italic: {
-    fontStyle: 'italic',
-  },
+  wrap: { gap: 6 },
+  tagline: { fontSize: 14 },
 });

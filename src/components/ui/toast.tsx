@@ -2,30 +2,46 @@ import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Palette, Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 /**
- * A transient pill toast. Render it with a `message` (null = hidden); it fades
- * in when a message appears. The caller controls how long it stays.
+ * A transient pill toast. Render it with a `message` (null = hidden); it rises
+ * and fades in when a message appears, per the handoff's `toastup` keyframe.
+ * The caller controls how long it stays.
+ *
+ * The pill inverts against the page — ink-on-cream in light, cream-on-ink in
+ * dark — so it always reads as an overlay rather than another card.
  */
 export function Toast({ message, bottomOffset = 96 }: { message: string | null; bottomOffset?: number }) {
-  const opacity = useRef(new Animated.Value(0)).current;
+  const theme = useTheme();
+  const progress = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.timing(opacity, {
+    Animated.timing(progress, {
       toValue: message ? 1 : 0,
-      duration: 200,
+      duration: 250,
       useNativeDriver: true,
     }).start();
-  }, [message, opacity]);
+  }, [message, progress]);
 
   if (!message) return null;
 
   return (
-    <Animated.View style={[styles.toast, { bottom: bottomOffset, opacity }]} pointerEvents="none">
-      <ThemedText type="small" style={styles.text}>
-        {message}
-      </ThemedText>
+    <Animated.View
+      style={[
+        styles.toast,
+        {
+          bottom: bottomOffset,
+          backgroundColor: theme.toastBackground,
+          opacity: progress,
+          transform: [
+            { translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [10, 0] }) },
+          ],
+        },
+      ]}
+      pointerEvents="none">
+      <ThemedText style={[styles.text, { color: theme.toastText }]}>{message}</ThemedText>
     </Animated.View>
   );
 }
@@ -35,13 +51,12 @@ const styles = StyleSheet.create({
     position: 'absolute',
     alignSelf: 'center',
     maxWidth: '86%',
-    backgroundColor: Palette.ink,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: 999,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: Radius.chip,
   },
   text: {
-    color: Palette.cream,
-    fontWeight: '500',
+    fontFamily: Fonts.sansMedium,
+    fontSize: 12.5,
   },
 });

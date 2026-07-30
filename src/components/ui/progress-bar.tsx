@@ -1,21 +1,21 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Palette, Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export function ProgressBar({ value }: { value: number }) {
   const theme = useTheme();
   const clamped = Math.max(0, Math.min(100, Math.round(value)));
   const complete = clamped >= 100;
-  const fill = complete ? Palette.sage : theme.tint;
+  const fill = complete ? theme.success : theme.tint;
 
   return (
     <View style={styles.wrapper}>
       <View style={[styles.track, { backgroundColor: theme.border }]}>
         <View style={[styles.fill, { width: `${clamped}%`, backgroundColor: fill }]} />
       </View>
-      <ThemedText type="small" style={{ color: fill }}>
+      <ThemedText style={[styles.label, { color: complete ? theme.success : theme.textSecondary }]}>
         {complete ? 'Completed' : `${clamped}% complete`}
       </ThemedText>
     </View>
@@ -24,15 +24,19 @@ export function ProgressBar({ value }: { value: number }) {
 
 const styles = StyleSheet.create({
   wrapper: {
-    gap: Spacing.two,
+    gap: 5,
   },
   track: {
     height: 6,
-    borderRadius: 3,
+    borderRadius: Radius.chip,
     overflow: 'hidden',
   },
   fill: {
     height: '100%',
-    borderRadius: 3,
+    borderRadius: Radius.chip,
+  },
+  label: {
+    fontFamily: Fonts.sans,
+    fontSize: 11.5,
   },
 });

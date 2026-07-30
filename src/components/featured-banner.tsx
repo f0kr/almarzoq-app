@@ -4,7 +4,7 @@ import { Link } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Palette, Spacing } from '@/constants/theme';
+import { Fonts, Palette, Radius, Spacing } from '@/constants/theme';
 import type { FeaturedCourse } from '@/lib/api';
 import { formatPrice } from '@/lib/format';
 
@@ -33,14 +33,12 @@ export function FeaturedBanner({ course }: { course: FeaturedCourse }) {
           end={{ x: 0, y: 1 }}
           style={styles.overlay}>
           <View style={styles.badge}>
-            <ThemedText type="small" style={styles.badgeText}>
-              Featured
-            </ThemedText>
+            <ThemedText style={styles.badgeText}>Featured</ThemedText>
           </View>
-          <ThemedText type="subtitle" style={styles.title} numberOfLines={2}>
+          <ThemedText type="cardTitle" style={styles.title} numberOfLines={2}>
             {course.title}
           </ThemedText>
-          <ThemedText type="small" style={styles.meta} numberOfLines={1}>
+          <ThemedText style={styles.meta} numberOfLines={1}>
             {metaParts.join(' · ')}
           </ThemedText>
         </LinearGradient>
@@ -52,7 +50,7 @@ export function FeaturedBanner({ course }: { course: FeaturedCourse }) {
 const styles = StyleSheet.create({
   wrap: {
     height: 175,
-    borderRadius: 20,
+    borderRadius: Radius.banner,
     overflow: 'hidden',
     marginBottom: Spacing.four,
   },
@@ -80,24 +78,25 @@ const styles = StyleSheet.create({
   badge: {
     alignSelf: 'flex-start',
     backgroundColor: 'rgba(252,250,247,0.92)',
-    paddingHorizontal: Spacing.two,
-    paddingVertical: 3,
-    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+    borderRadius: Radius.chip,
     marginBottom: Spacing.two,
   },
+  // The banner text sits on a near-black scrim in both themes, so these stay
+  // fixed rather than following the palette.
   badgeText: {
+    fontFamily: Fonts.sansSemibold,
     color: Palette.clay,
     fontSize: 10.5,
-    fontWeight: '700',
   },
   title: {
-    color: Palette.cream,
-    fontSize: 19,
-    lineHeight: 23,
-    marginBottom: 2,
+    color: Palette.white,
+    marginBottom: 3,
   },
   meta: {
-    color: Palette.cream,
+    fontFamily: Fonts.sans,
+    color: Palette.white,
     opacity: 0.9,
     fontSize: 12,
   },

@@ -84,7 +84,7 @@ export function GoogleAuthButton({ label = 'Continue with Google' }: { label?: s
         )}
       </Pressable>
       {error && (
-        <ThemedText type="small" style={styles.error}>
+        <ThemedText type="small" themeColor="danger" style={styles.error}>
           {error}
         </ThemedText>
       )}
@@ -105,5 +105,5 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.85 },
   disabled: { opacity: 0.6 },
-  error: { color: '#c0392b', textAlign: 'center' },
+  error: { textAlign: 'center' },
 });

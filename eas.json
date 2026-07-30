@@ -9,7 +9,7 @@
       "distribution": "internal",
       "channel": "development",
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.0.93:3000",
+        "EXPO_PUBLIC_API_URL": "http://192.168.1.131:3000",
         "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "733163218257-foh6tecr8qitasrf1g06cj6feanjer15.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "733163218257-fl669iah0hgsk0u5fcq8dvbeej8hgkjl.apps.googleusercontent.com",
         "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "733163218257-46m5l0t5scrog0tm7rt173rh1qmfve81.apps.googleusercontent.com"

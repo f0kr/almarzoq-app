@@ -6,10 +6,23 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button } from '@/components/ui/button';
+import { Wordmark } from '@/components/wordmark';
 import { Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
+
+/**
+ * The academy's calligraphic mark. Two exports of the same artwork — ink
+ * strokes for light, white strokes for dark — since a single asset can't
+ * read on both cream and near-black.
+ */
+const MARK = {
+  light: require('@/assets/images/almrzoq-mark.png'),
+  dark: require('@/assets/images/almrzoq-mark-dark.png'),
+};
 
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
+  const scheme = useColorScheme();
 
   return (
     <ThemedView style={styles.container}>
@@ -20,18 +33,14 @@ export default function WelcomeScreen() {
         ]}>
         <View style={styles.hero}>
           <Image
-            source={require('@/assets/images/icon.png')}
+            source={scheme === 'dark' ? MARK.dark : MARK.light}
             style={styles.logo}
             contentFit="contain"
+            accessibilityLabel="Almrzoq Academy"
           />
-          <ThemedText type="small" themeColor="textSecondary" style={styles.eyebrow}>
-            ALMRZOQ ACADEMY
-          </ThemedText>
+          <Wordmark tagline="The art academy, in your pocket." />
           <ThemedText type="title" style={styles.title}>
             Learn from the masters
-          </ThemedText>
-          <ThemedText themeColor="textSecondary" style={styles.subtitle}>
-            Sign in to explore courses and track your progress.
           </ThemedText>
         </View>
 
@@ -60,26 +69,18 @@ const styles = StyleSheet.create({
   hero: {
     flex: 1,
     justifyContent: 'center',
-    gap: Spacing.two,
+    gap: Spacing.four,
   },
   logo: {
-    width: 72,
-    height: 72,
-    borderRadius: 18,
-    marginBottom: Spacing.three,
-  },
-  eyebrow: {
-    letterSpacing: 2,
-    fontSize: 11,
+    // The mark is portrait (889x1000); keep that ratio rather than boxing it.
+    width: 98,
+    height: 110,
+    alignSelf: 'flex-start',
+    marginBottom: Spacing.two,
   },
   title: {
-    fontSize: 44,
-    lineHeight: 48,
-  },
-  subtitle: {
-    marginTop: Spacing.one,
-    fontSize: 17,
-    lineHeight: 24,
+    fontSize: 30,
+    lineHeight: 36,
   },
   actions: {
     gap: Spacing.three,

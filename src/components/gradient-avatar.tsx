@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ViewStyle } from 'react-native';
+import { type StyleProp, type ViewStyle } from 'react-native';
 
 import { Gradients } from '@/constants/theme';
 
@@ -11,7 +11,7 @@ type GradientAvatarProps = {
   /** Corner radius; defaults to a full circle. */
   radius?: number;
   colors?: readonly [string, string, ...string[]];
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 };
 
 /**

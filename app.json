@@ -8,7 +8,6 @@
     "scheme": "almarzoq",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/expo.icon",
       "supportsTablet": true,
       "bundleIdentifier": "com.almarzoq.academy",
       "infoPlist": {
@@ -24,9 +23,8 @@
     "android": {
       "package": "com.almarzoq.academy",
       "adaptiveIcon": {
-        "backgroundColor": "#fcfaf7",
+        "backgroundColor": "#272727",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false
@@ -41,8 +39,12 @@
         "expo-splash-screen",
         {
           "backgroundColor": "#fcfaf7",
-          "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "image": "./assets/images/almrzoq-mark.png",
+          "imageWidth": 150,
+          "dark": {
+            "backgroundColor": "#1a1714",
+            "image": "./assets/images/almrzoq-mark-dark.png"
+          }
         }
       ],
       "expo-secure-store",

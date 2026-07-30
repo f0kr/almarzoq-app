@@ -1,9 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Palette, Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Category } from '@/lib/api';
 
@@ -14,12 +12,20 @@ type CategoriesProps = {
   onSelect: (id: string | null) => void;
 };
 
+/**
+ * The Discover category rail. The handoff draws these as a single-line
+ * horizontally scrolling strip of text-only pills — no icons, no wrapping —
+ * so the row never pushes the featured banner down the page.
+ */
 export function Categories({ items, activeId, onSelect }: CategoriesProps) {
   return (
-    <View style={styles.row}>
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.row}
+      keyboardShouldPersistTaps="handled">
       <CategoryItem
         label="All"
-        icon="list"
         isActive={activeId === null}
         onPress={() => onSelect(null)}
       />
@@ -27,25 +33,20 @@ export function Categories({ items, activeId, onSelect }: CategoriesProps) {
         <CategoryItem
           key={item.id}
           label={item.name}
-          iconUrl={item.iconUrl}
           isActive={activeId === item.id}
           onPress={() => onSelect(activeId === item.id ? null : item.id)}
         />
       ))}
-    </View>
+    </ScrollView>
   );
 }
 
 function CategoryItem({
   label,
-  icon,
-  iconUrl,
   isActive,
   onPress,
 }: {
   label: string;
-  icon?: keyof typeof Ionicons.glyphMap;
-  iconUrl?: string | null;
   isActive: boolean;
   onPress: () => void;
 }) {
@@ -62,18 +63,8 @@ function CategoryItem({
         },
         pressed && styles.pressed,
       ]}>
-      {icon ? (
-        <Ionicons
-          name={icon}
-          size={16}
-          color={isActive ? Palette.cream : theme.textSecondary}
-        />
-      ) : iconUrl ? (
-        <Image source={{ uri: iconUrl }} style={styles.icon} contentFit="cover" />
-      ) : null}
       <ThemedText
-        type="smallBold"
-        style={{ color: isActive ? Palette.cream : theme.textSecondary }}
+        style={[styles.label, { color: isActive ? theme.onTint : theme.textSecondary }]}
         numberOfLines={1}>
         {label}
       </ThemedText>
@@ -84,23 +75,18 @@ function CategoryItem({
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: Spacing.two,
     paddingVertical: Spacing.one,
   },
   pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    borderRadius: 999,
+    borderRadius: Radius.chip,
     borderWidth: 1,
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: 15,
     paddingVertical: Spacing.two,
   },
-  icon: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+  label: {
+    fontFamily: Fonts.sansMedium,
+    fontSize: 12.5,
   },
   pressed: {
     opacity: 0.85,

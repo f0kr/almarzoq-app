@@ -6,7 +6,7 @@ import {
   type PressableProps,
 } from 'react-native';
 
-import { Palette, Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Variant = 'primary' | 'secondary' | 'ghost';
@@ -33,7 +33,8 @@ export function Button({
       : variant === 'secondary'
         ? theme.backgroundElement
         : 'transparent';
-  const fg = variant === 'primary' ? Palette.cream : theme.text;
+  // On dark, `tint` is the lightened clay, so a filled button needs dark text.
+  const fg = variant === 'primary' ? theme.onTint : theme.text;
 
   return (
     <Pressable
@@ -42,6 +43,7 @@ export function Button({
       style={({ pressed }) => [
         styles.base,
         { backgroundColor: bg },
+        variant === 'secondary' && { borderWidth: 1, borderColor: theme.border },
         variant === 'ghost' && styles.ghost,
         pressed && styles.pressed,
         isDisabled && styles.disabled,
@@ -59,7 +61,8 @@ export function Button({
 const styles = StyleSheet.create({
   base: {
     height: 52,
-    borderRadius: 14,
+    // Every button in the handoff is a full pill.
+    borderRadius: Radius.chip,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
@@ -69,8 +72,8 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
   },
   label: {
-    fontSize: 16,
-    fontWeight: '600',
+    fontFamily: Fonts.sansSemibold,
+    fontSize: 15,
   },
   pressed: {
     opacity: 0.85,

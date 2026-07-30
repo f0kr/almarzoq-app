@@ -2,7 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Palette, Spacing } from '@/constants/theme';
+import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type SearchInputProps = {
@@ -12,6 +12,11 @@ type SearchInputProps = {
   onToggleFree: () => void;
 };
 
+/**
+ * Search field plus the "Free" filter chip, as one row. The chip reads as
+ * sage-on-sage when engaged and as a plain outline when not — it is a filter
+ * toggle, not a call to action, so it never takes a solid fill.
+ */
 export function SearchInput({ value, onChangeText, showFree, onToggleFree }: SearchInputProps) {
   const theme = useTheme();
 
@@ -22,12 +27,12 @@ export function SearchInput({ value, onChangeText, showFree, onToggleFree }: Sea
           styles.field,
           { backgroundColor: theme.backgroundElement, borderColor: theme.border },
         ]}>
-        <Ionicons name="search" size={18} color={theme.textSecondary} />
+        <Ionicons name="search" size={15} color={theme.textSecondary} />
         <TextInput
           value={value}
           onChangeText={onChangeText}
           placeholder="Search courses & masters…"
-          placeholderTextColor={theme.textSecondary}
+          placeholderTextColor={theme.textMuted}
           style={[styles.input, { color: theme.text }]}
           autoCapitalize="none"
           autoCorrect={false}
@@ -35,23 +40,24 @@ export function SearchInput({ value, onChangeText, showFree, onToggleFree }: Sea
         />
         {value.length > 0 && (
           <Pressable onPress={() => onChangeText('')} hitSlop={8}>
-            <Ionicons name="close-circle" size={18} color={theme.textSecondary} />
+            <Ionicons name="close-circle" size={16} color={theme.textMuted} />
           </Pressable>
         )}
       </View>
 
       <Pressable
         onPress={onToggleFree}
+        accessibilityRole="switch"
+        accessibilityState={{ checked: showFree }}
         style={({ pressed }) => [
           styles.freeButton,
           showFree
-            ? { backgroundColor: theme.backgroundSelected, borderColor: theme.tint }
-            : { backgroundColor: Palette.grey, borderColor: 'transparent' },
+            ? { backgroundColor: theme.successSurface, borderColor: theme.success }
+            : { backgroundColor: theme.backgroundElement, borderColor: theme.border },
           pressed && styles.pressed,
         ]}>
         <ThemedText
-          type="smallBold"
-          style={{ color: showFree ? theme.tint : Palette.cream }}>
+          style={[styles.freeLabel, { color: showFree ? theme.success : theme.textSecondary }]}>
           Free
         </ThemedText>
       </Pressable>
@@ -62,31 +68,36 @@ export function SearchInput({ value, onChangeText, showFree, onToggleFree }: Sea
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
     gap: Spacing.two,
   },
   field: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    height: 46,
-    borderRadius: 999,
+    gap: 9,
+    borderRadius: Radius.chip,
     borderWidth: 1,
     paddingHorizontal: Spacing.three,
+    paddingVertical: 11,
   },
   input: {
     flex: 1,
-    fontSize: 15,
+    minWidth: 0,
+    fontFamily: Fonts.sans,
+    fontSize: 13.5,
     paddingVertical: 0,
   },
   freeButton: {
-    height: 34,
     paddingHorizontal: Spacing.three,
-    borderRadius: 999,
+    borderRadius: Radius.chip,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  freeLabel: {
+    fontFamily: Fonts.sansSemibold,
+    fontSize: 12.5,
   },
   pressed: {
     opacity: 0.85,

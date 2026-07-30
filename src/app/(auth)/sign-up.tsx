@@ -14,7 +14,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Wordmark } from '@/components/wordmark';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
-import { Spacing } from '@/constants/theme';
+import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 
@@ -78,49 +78,39 @@ export default function SignUpScreen() {
           <View style={styles.brand}>
             <Wordmark tagline="The art academy, in your pocket." />
           </View>
-          <View style={styles.intro}>
-            <ThemedText type="title" style={styles.heading}>
-              Create account
-            </ThemedText>
-            <ThemedText themeColor="textSecondary">
-              Join Almrzoq Academy to enroll in courses.
-            </ThemedText>
-          </View>
+          <ThemedText style={styles.heading}>Create your account</ThemedText>
 
           <View style={styles.form}>
             <TextField
-              label="Name"
               value={name}
               onChangeText={setName}
               autoCapitalize="words"
               autoComplete="name"
-              placeholder="Your name"
+              placeholder="Full name"
               editable={!submitting}
             />
             <TextField
-              label="Email"
               value={email}
               onChangeText={setEmail}
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
-              placeholder="you@example.com"
+              placeholder="Email"
               editable={!submitting}
             />
             <TextField
-              label="Password"
               value={password}
               onChangeText={setPassword}
               secureTextEntry
               autoComplete="new-password"
-              placeholder="At least 8 characters"
+              placeholder="Password"
               editable={!submitting}
               onSubmitEditing={() => canSubmit && onSubmit()}
               returnKeyType="go"
             />
 
             {error && (
-              <ThemedText type="small" style={styles.error}>
+              <ThemedText type="small" themeColor="danger">
                 {error}
               </ThemedText>
             )}
@@ -134,9 +124,7 @@ export default function SignUpScreen() {
 
             <View style={styles.divider}>
               <View style={[styles.line, { backgroundColor: theme.border }]} />
-              <ThemedText type="small" themeColor="textSecondary">
-                or
-              </ThemedText>
+              <ThemedText style={[styles.dividerLabel, { color: theme.textMuted }]}>or</ThemedText>
               <View style={[styles.line, { backgroundColor: theme.border }]} />
             </View>
 
@@ -156,35 +144,35 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    padding: Spacing.four,
-    gap: Spacing.four,
-    paddingTop: Spacing.five,
+    paddingHorizontal: 28,
+    paddingTop: Spacing.six,
+    paddingBottom: Spacing.five,
+    gap: Spacing.three,
   },
   brand: {
-    marginBottom: Spacing.two,
-  },
-  intro: {
-    gap: Spacing.two,
+    marginBottom: Spacing.four,
   },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.three,
-    marginVertical: Spacing.one,
+    gap: 12,
+    marginVertical: Spacing.two,
+  },
+  dividerLabel: {
+    fontFamily: Fonts.sans,
+    fontSize: 12,
   },
   line: {
     flex: 1,
-    height: StyleSheet.hairlineWidth,
+    height: 1,
   },
   heading: {
-    fontSize: 36,
-    lineHeight: 40,
+    fontFamily: Fonts.display,
+    fontSize: 22,
+    lineHeight: 27,
   },
   form: {
-    gap: Spacing.three,
-  },
-  error: {
-    color: '#c0392b',
+    gap: 12,
   },
   success: {
     flex: 1,
