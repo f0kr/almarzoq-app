@@ -1,29 +1,29 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { AppBar } from '@/components/app-bar';
 import { GradientAvatar } from '@/components/gradient-avatar';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { DirectionalIcon } from '@/components/ui/directional-icon';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
-import { Wordmark } from '@/components/wordmark';
+import { ThemedTextInput } from '@/components/ui/themed-text-input';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
-import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
-import { api, type Master } from '@/lib/api';
-import { useSession } from '@/lib/session';
+import type { Master } from '@/lib/api';
+import { t } from '@/lib/i18n';
+import { useMasters } from '@/lib/queries';
 
 export default function MastersScreen() {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const { user } = useSession();
   const [query, setQuery] = useState('');
-  const { data, loading, error, refetch } = useAsync(() => api.masters());
+  const mastersQuery = useMasters();
+  const { data, refetch } = mastersQuery;
 
   const masters = useMemo(() => {
-    const all = data?.masters ?? [];
+    const all = data ?? [];
     const q = query.trim().toLowerCase();
     if (!q) return all;
     return all.filter((m) =>
@@ -33,23 +33,12 @@ export default function MastersScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <View style={[styles.appBar, { paddingTop: insets.top + Spacing.two }]}>
-        <Wordmark size={21} />
-        <Link href="/account" asChild>
-          <Pressable hitSlop={8} accessibilityLabel="Profile">
-            <GradientAvatar
-              uri={user?.imageUrl}
-              size={38}
-              style={[styles.avatarRing, { borderColor: theme.backgroundElement }]}
-            />
-          </Pressable>
-        </Link>
-      </View>
+      <AppBar />
 
-      {loading && !data ? (
+      {mastersQuery.isPending ? (
         <LoadingState />
-      ) : error && !data ? (
-        <ErrorState message={error} onRetry={refetch} />
+      ) : mastersQuery.isError && !data ? (
+        <ErrorState error={mastersQuery.error} message={mastersQuery.error.message} onRetry={() => refetch()} />
       ) : (
         <FlatList
           data={masters}
@@ -57,16 +46,23 @@ export default function MastersScreen() {
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
+          refreshControl={
+            <RefreshControl
+              refreshing={mastersQuery.isRefetching}
+              onRefresh={() => refetch()}
+              tintColor={theme.tint}
+            />
+          }
           ListHeaderComponent={
             <View style={styles.listHeader}>
               <ThemedText type="title">
-                Meet the{' '}
-                <ThemedText style={[styles.headingAccent, { color: theme.tint }]}>
-                  masters
+                {t.masters.headingA}
+                <ThemedText type="title" style={[styles.headingAccent, { color: theme.tint }]}>
+                  {t.masters.headingAccent}
                 </ThemedText>
               </ThemedText>
               <ThemedText style={[styles.lede, { color: theme.textSecondary }]}>
-                Practicing artists who teach what they do.
+                {t.masters.lede}
               </ThemedText>
 
               {/* Not in the handoff, but kept — the mockup never covered search here. */}
@@ -76,12 +72,12 @@ export default function MastersScreen() {
                   { backgroundColor: theme.backgroundElement, borderColor: theme.border },
                 ]}>
                 <Ionicons name="search" size={15} color={theme.textSecondary} />
-                <TextInput
+                <ThemedTextInput
                   value={query}
                   onChangeText={setQuery}
-                  placeholder="Search masters…"
-                  placeholderTextColor={theme.textMuted}
-                  style={[styles.input, { color: theme.text }]}
+                  placeholder={t.masters.searchPlaceholder}
+                  accessibilityLabel={t.masters.searchPlaceholder}
+                  style={styles.input}
                   autoCapitalize="none"
                   autoCorrect={false}
                   returnKeyType="search"
@@ -98,8 +94,8 @@ export default function MastersScreen() {
           ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
           ListEmptyComponent={
             <EmptyState
-              title={query ? 'No masters match your search' : 'No masters yet'}
-              subtitle={query ? 'try a different name' : 'check back soon'}
+              title={query ? t.masters.noMatchTitle : t.masters.noneTitle}
+              subtitle={query ? t.masters.noMatchBody : t.masters.noneBody}
             />
           }
         />
@@ -112,42 +108,40 @@ function MasterCard({ master }: { master: Master }) {
   const theme = useTheme();
 
   return (
-    <Link href={`/master/${master.id}`} asChild>
-      <Pressable
-        style={({ pressed }) => [
-          styles.card,
-          { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-          pressed && { borderColor: theme.borderStrong },
-        ]}>
-        <View style={styles.cardTop}>
-          <GradientAvatar uri={master.profileUrl} size={56} radius={16} />
-          <View style={styles.cardHeadings}>
-            <ThemedText type="sectionTitle" numberOfLines={1}>
-              {master.name}
-            </ThemedText>
-            <ThemedText
-              style={[styles.spec, { color: theme.textSecondary }]}
-              numberOfLines={1}>
-              {master.title ?? 'Title coming soon'}
-            </ThemedText>
-          </View>
-          <Ionicons name="chevron-forward" size={16} color={theme.textMuted} />
+    <Pressable onPress={() => router.push(`/master/${master.id}`)}
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+        pressed && { borderColor: theme.borderStrong },
+      ]}>
+      <View style={styles.cardTop}>
+        <GradientAvatar uri={master.profileUrl} size={56} radius={16} />
+        <View style={styles.cardHeadings}>
+          <ThemedText type="sectionTitle" numberOfLines={1}>
+            {master.name}
+          </ThemedText>
+          <ThemedText
+            style={[styles.spec, { color: theme.textSecondary }]}
+            numberOfLines={1}>
+            {master.title ?? t.masters.titleSoon}
+          </ThemedText>
         </View>
+        <DirectionalIcon name="chevron-forward" size={16} color={theme.textMuted} />
+      </View>
 
-        <View style={styles.pills}>
-          <StatPill
-            background={theme.backgroundSelected}
-            color={theme.tint}
-            label={`${master.courseCount} ${master.courseCount === 1 ? 'course' : 'courses'}`}
-          />
-          <StatPill
-            background={theme.successSurface}
-            color={theme.success}
-            label={`${master.studentCount} ${master.studentCount === 1 ? 'student' : 'students'}`}
-          />
-        </View>
-      </Pressable>
-    </Link>
+      <View style={styles.pills}>
+        <StatPill
+          background={theme.backgroundSelected}
+          color={theme.tint}
+          label={t.masters.courseCount(master.courseCount)}
+        />
+        <StatPill
+          background={theme.successSurface}
+          color={theme.success}
+          label={t.masters.studentCount(master.studentCount)}
+        />
+      </View>
+    </Pressable>
   );
 }
 
@@ -169,26 +163,17 @@ function StatPill({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  appBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 11,
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-  },
-  avatarRing: { borderWidth: 2 },
   listHeader: {
     gap: Spacing.one,
     paddingBottom: Spacing.three,
   },
   headingAccent: {
     fontFamily: Fonts.displayItalic,
-    fontSize: 25,
   },
   lede: {
     fontFamily: Fonts.sans,
     fontSize: 13,
+    lineHeight: 19,
   },
   field: {
     flexDirection: 'row',

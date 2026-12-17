@@ -1,12 +1,13 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Fonts, Palette, Radius, Spacing } from '@/constants/theme';
+import { Fonts, Overlay, Palette, Radius, Spacing } from '@/constants/theme';
 import type { FeaturedCourse } from '@/lib/api';
-import { formatPrice } from '@/lib/format';
+import { priceLabel } from '@/lib/format';
+import { t } from '@/lib/i18n';
 
 /**
  * The Discover "Featured" hero — surfaces the most-purchased course, but keeps
@@ -15,35 +16,33 @@ import { formatPrice } from '@/lib/format';
 export function FeaturedBanner({ course }: { course: FeaturedCourse }) {
   const metaParts = [
     course.master,
-    `${course.chaptersLength} ${course.chaptersLength === 1 ? 'chapter' : 'chapters'}`,
-    course.price ? formatPrice(course.price) : 'Free',
+    t.courseCard.chapters(course.chaptersLength),
+    priceLabel(course.price),
   ].filter(Boolean);
 
   return (
-    <Link href={`/course/${course.id}`} asChild>
-      <Pressable style={({ pressed }) => [styles.wrap, pressed && styles.pressed]}>
-        {course.imageUrl ? (
-          <Image source={{ uri: course.imageUrl }} style={styles.image} contentFit="cover" transition={200} />
-        ) : (
-          <View style={[styles.image, { backgroundColor: Palette.clay }]} />
-        )}
-        <LinearGradient
-          colors={['transparent', 'rgba(31,29,27,0.82)']}
-          start={{ x: 0, y: 0.25 }}
-          end={{ x: 0, y: 1 }}
-          style={styles.overlay}>
-          <View style={styles.badge}>
-            <ThemedText style={styles.badgeText}>Featured</ThemedText>
-          </View>
-          <ThemedText type="cardTitle" style={styles.title} numberOfLines={2}>
-            {course.title}
-          </ThemedText>
-          <ThemedText style={styles.meta} numberOfLines={1}>
-            {metaParts.join(' · ')}
-          </ThemedText>
-        </LinearGradient>
-      </Pressable>
-    </Link>
+    <Pressable onPress={() => router.push(`/course/${course.id}`)} style={({ pressed }) => [styles.wrap, pressed && styles.pressed]}>
+      {course.imageUrl ? (
+        <Image source={{ uri: course.imageUrl }} style={styles.image} contentFit="cover" transition={200} />
+      ) : (
+        <View style={[styles.image, { backgroundColor: Palette.clay }]} />
+      )}
+      <LinearGradient
+        colors={[Overlay.scrimClear, Overlay.scrim]}
+        start={{ x: 0, y: 0.25 }}
+        end={{ x: 0, y: 1 }}
+        style={styles.overlay}>
+        <View style={styles.badge}>
+          <ThemedText style={styles.badgeText}>{t.discover.featured}</ThemedText>
+        </View>
+        <ThemedText type="cardTitle" style={styles.title} numberOfLines={2}>
+          {course.title}
+        </ThemedText>
+        <ThemedText style={styles.meta} numberOfLines={1}>
+          {metaParts.join(' · ')}
+        </ThemedText>
+      </LinearGradient>
+    </Pressable>
   );
 }
 
@@ -77,7 +76,7 @@ const styles = StyleSheet.create({
   },
   badge: {
     alignSelf: 'flex-start',
-    backgroundColor: 'rgba(252,250,247,0.92)',
+    backgroundColor: Overlay.frost,
     paddingHorizontal: 11,
     paddingVertical: 4,
     borderRadius: Radius.chip,

@@ -1,4 +1,4 @@
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -8,6 +8,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoogleAuthButton } from '@/components/google-auth-button';
 import { ThemedText } from '@/components/themed-text';
@@ -18,9 +19,11 @@ import { TextField } from '@/components/ui/text-field';
 import { Fonts, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError, api } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 
 export default function SignInScreen() {
+  const insets = useSafeAreaInsets();
   const theme = useTheme();
   const { signIn } = useSession();
 
@@ -45,7 +48,7 @@ export default function SignInScreen() {
       if (err instanceof ApiError && err.code === 'EMAIL_NOT_VERIFIED') {
         setNeedsVerification(true);
       }
-      setError(err instanceof Error ? err.message : 'Unable to sign in');
+      setError(err instanceof Error ? err.message : t.auth.unableToSignIn);
       setSubmitting(false);
     }
   }
@@ -65,11 +68,16 @@ export default function SignInScreen() {
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            { paddingTop: insets.top + Spacing.six, paddingBottom: insets.bottom + Spacing.five },
+          ]}
+          keyboardShouldPersistTaps="handled">
           <View style={styles.brand}>
-            <Wordmark tagline="The art academy, in your pocket." />
+            <Wordmark tagline={t.common.tagline} />
           </View>
-          <ThemedText style={styles.heading}>Welcome back</ThemedText>
+          <ThemedText style={styles.heading}>{t.auth.welcomeBack}</ThemedText>
 
           <View style={styles.form}>
             <TextField
@@ -78,7 +86,7 @@ export default function SignInScreen() {
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
-              placeholder="Email"
+              placeholder={t.auth.email}
               editable={!submitting}
             />
             <TextField
@@ -86,7 +94,7 @@ export default function SignInScreen() {
               onChangeText={setPassword}
               secureTextEntry
               autoComplete="password"
-              placeholder="Password"
+              placeholder={t.auth.password}
               editable={!submitting}
               onSubmitEditing={() => canSubmit && onSubmit()}
               returnKeyType="go"
@@ -101,29 +109,29 @@ export default function SignInScreen() {
             {needsVerification &&
               (resendState === 'sent' ? (
                 <ThemedText type="small" themeColor="textSecondary">
-                  Verification email sent. Check your inbox.
+                  {t.auth.confirmationSent}
                 </ThemedText>
               ) : (
                 <Pressable onPress={onResend} disabled={resendState === 'sending'}>
                   <ThemedText type="smallBold" style={{ color: theme.tint }}>
-                    {resendState === 'sending' ? 'Sending…' : 'Resend verification email'}
+                    {resendState === 'sending'
+                      ? t.auth.sending
+                      : `${t.auth.noConfirmation} ${t.auth.resend}`}
                   </ThemedText>
                 </Pressable>
               ))}
 
-            <Link href="/forgot-password" asChild>
-              <Pressable style={styles.forgot}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  Forgot password?
-                </ThemedText>
-              </Pressable>
-            </Link>
+            <Pressable onPress={() => router.push('/forgot-password')} style={styles.forgot}>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t.auth.forgotPassword}
+              </ThemedText>
+            </Pressable>
 
-            <Button title="Sign in" onPress={onSubmit} loading={submitting} disabled={!canSubmit} />
+            <Button title={t.common.signIn} onPress={onSubmit} loading={submitting} disabled={!canSubmit} />
 
             <View style={styles.divider}>
               <View style={[styles.line, { backgroundColor: theme.border }]} />
-              <ThemedText style={[styles.dividerLabel, { color: theme.textMuted }]}>or</ThemedText>
+              <ThemedText style={[styles.dividerLabel, { color: theme.textMuted }]}>{t.auth.or}</ThemedText>
               <View style={[styles.line, { backgroundColor: theme.border }]} />
             </View>
 
@@ -132,15 +140,13 @@ export default function SignInScreen() {
 
           <View style={styles.footer}>
             <ThemedText style={[styles.footerText, { color: theme.textSecondary }]}>
-              New to Almrzoq?{' '}
+              {t.auth.noAccount}{' '}
             </ThemedText>
-            <Link href="/sign-up" asChild>
-              <Pressable>
-                <ThemedText style={[styles.footerAction, { color: theme.tint }]}>
-                  Create account
-                </ThemedText>
-              </Pressable>
-            </Link>
+            <Pressable onPress={() => router.push('/sign-up')}>
+              <ThemedText style={[styles.footerAction, { color: theme.tint }]}>
+                {t.auth.createAccount}
+              </ThemedText>
+            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { Link } from 'expo-router';
+import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -7,7 +7,8 @@ import { ProgressBar } from '@/components/ui/progress-bar';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { CardMaster } from '@/lib/api';
-import { formatPrice } from '@/lib/format';
+import { isFreePrice, priceLabel } from '@/lib/format';
+import { t } from '@/lib/i18n';
 
 export type CourseCardProps = {
   id: string;
@@ -34,92 +35,92 @@ export function CourseCard({
   const theme = useTheme();
   const masterList = masters ?? [];
   const masterLabel = masterList.length
-    ? masterList.map((m) => m.name).join(', ')
-    : 'Unknown master';
+    ? masterList.map((m) => m.name).join(t.common.listSeparator)
+    : t.courseCard.unknownMaster;
   const showProgress = progress !== null && progress !== undefined;
-  const isFree = price === 0;
+  const isFree = isFreePrice(price);
 
   return (
-    <Link href={`/course/${id}`} asChild>
-      <Pressable style={({ pressed }) => pressed && styles.pressed}>
-        <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-          <View style={styles.imageWrap}>
-            {imageUrl ? (
-              <Image source={{ uri: imageUrl }} style={styles.image} contentFit="cover" transition={200} />
-            ) : (
-              <View style={[styles.image, { backgroundColor: theme.backgroundSelected }]} />
-            )}
-            <View style={[styles.badge, { backgroundColor: theme.background }]}>
-              <ThemedText style={styles.badgeText}>{category ?? 'Uncategorized'}</ThemedText>
-            </View>
-          </View>
-
-          <View style={styles.body}>
-            <View style={styles.masterRow}>
-              {masterList.length > 0 && (
-                <View style={styles.avatarStack}>
-                  {masterList.slice(0, 3).map((master, i) => (
-                    <View
-                      key={i}
-                      style={[
-                        styles.avatarWrap,
-                        { borderColor: theme.backgroundElement, marginLeft: i === 0 ? 0 : -8 },
-                      ]}>
-                      {master.profileUrl ? (
-                        <Image
-                          source={{ uri: master.profileUrl }}
-                          style={styles.avatar}
-                          contentFit="cover"
-                          transition={150}
-                        />
-                      ) : (
-                        <View style={[styles.avatar, { backgroundColor: theme.tint }]} />
-                      )}
-                    </View>
-                  ))}
-                </View>
-              )}
-              <ThemedText
-                type="small"
-                themeColor="textSecondary"
-                numberOfLines={1}
-                style={styles.masterLabel}>
-                {masterLabel}
-              </ThemedText>
-            </View>
-            <ThemedText type="cardTitle" style={styles.title} numberOfLines={2}>
-              {title}
-            </ThemedText>
-
-            {showProgress ? (
-              <ProgressBar value={progress ?? 0} />
-            ) : (
-              <>
-                {chaptersLength !== undefined && (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {chaptersLength} {chaptersLength === 1 ? 'Chapter' : 'Chapters'}
-                  </ThemedText>
-                )}
-                <View style={styles.footer}>
-                  {isFree ? (
-                    <View style={[styles.freePill, { backgroundColor: theme.successSurface }]}>
-                      <ThemedText style={[styles.freeText, { color: theme.success }]}>
-                        Free
-                      </ThemedText>
-                    </View>
-                  ) : (
-                    <ThemedText style={styles.price}>{formatPrice(price ?? 0)}</ThemedText>
-                  )}
-                  <ThemedText type="smallBold" style={{ color: theme.tint }}>
-                    {isFree ? 'Start now →' : 'View course →'}
-                  </ThemedText>
-                </View>
-              </>
-            )}
+    <Pressable
+      onPress={() => router.push(`/course/${id}`)}
+      style={({ pressed }) => pressed && styles.pressed}>
+      <View style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+        <View style={styles.imageWrap}>
+          {imageUrl ? (
+            <Image source={{ uri: imageUrl }} style={styles.image} contentFit="cover" transition={200} />
+          ) : (
+            <View style={[styles.image, { backgroundColor: theme.backgroundSelected }]} />
+          )}
+          <View style={[styles.badge, { backgroundColor: theme.background }]}>
+            <ThemedText style={styles.badgeText}>{category ?? t.courseCard.uncategorized}</ThemedText>
           </View>
         </View>
-      </Pressable>
-    </Link>
+
+        <View style={styles.body}>
+          <View style={styles.masterRow}>
+            {masterList.length > 0 && (
+              <View style={styles.avatarStack}>
+                {masterList.slice(0, 3).map((master, i) => (
+                  <View
+                    key={i}
+                    style={[
+                      styles.avatarWrap,
+                      { borderColor: theme.backgroundElement, marginStart: i === 0 ? 0 : -8 },
+                    ]}>
+                    {master.profileUrl ? (
+                      <Image
+                        source={{ uri: master.profileUrl }}
+                        style={styles.avatar}
+                        contentFit="cover"
+                        transition={150}
+                      />
+                    ) : (
+                      <View style={[styles.avatar, { backgroundColor: theme.tint }]} />
+                    )}
+                  </View>
+                ))}
+              </View>
+            )}
+            <ThemedText
+              type="small"
+              themeColor="textSecondary"
+              numberOfLines={1}
+              style={styles.masterLabel}>
+              {masterLabel}
+            </ThemedText>
+          </View>
+          <ThemedText type="cardTitle" style={styles.title} numberOfLines={2}>
+            {title}
+          </ThemedText>
+
+          {showProgress ? (
+            <ProgressBar value={progress ?? 0} />
+          ) : (
+            <>
+              {chaptersLength !== undefined && (
+                <ThemedText type="small" themeColor="textSecondary">
+                  {t.courseCard.chapters(chaptersLength)}
+                </ThemedText>
+              )}
+              <View style={styles.footer}>
+                {isFree ? (
+                  <View style={[styles.freePill, { backgroundColor: theme.successSurface }]}>
+                    <ThemedText style={[styles.freeText, { color: theme.success }]}>
+                      {t.common.free}
+                    </ThemedText>
+                  </View>
+                ) : (
+                  <ThemedText style={styles.price}>{priceLabel(price)}</ThemedText>
+                )}
+                <ThemedText type="smallBold" style={{ color: theme.tint }}>
+                  {`${isFree ? t.courseCard.startNow : t.courseCard.viewCourse} ${t.common.arrow}`}
+                </ThemedText>
+              </View>
+            </>
+          )}
+        </View>
+      </View>
+    </Pressable>
   );
 }
 
@@ -147,7 +148,7 @@ const styles = StyleSheet.create({
   badge: {
     position: 'absolute',
     top: 10,
-    left: 10,
+    start: 10,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: Radius.chip,

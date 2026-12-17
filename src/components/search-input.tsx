@@ -1,9 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { ThemedTextInput } from '@/components/ui/themed-text-input';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { t } from '@/lib/i18n';
 
 type SearchInputProps = {
   value: string;
@@ -28,12 +30,12 @@ export function SearchInput({ value, onChangeText, showFree, onToggleFree }: Sea
           { backgroundColor: theme.backgroundElement, borderColor: theme.border },
         ]}>
         <Ionicons name="search" size={15} color={theme.textSecondary} />
-        <TextInput
+        <ThemedTextInput
           value={value}
           onChangeText={onChangeText}
-          placeholder="Search courses & masters…"
-          placeholderTextColor={theme.textMuted}
-          style={[styles.input, { color: theme.text }]}
+          placeholder={t.discover.searchPlaceholder}
+          accessibilityLabel={t.discover.searchPlaceholder}
+          style={styles.input}
           autoCapitalize="none"
           autoCorrect={false}
           returnKeyType="search"
@@ -58,7 +60,7 @@ export function SearchInput({ value, onChangeText, showFree, onToggleFree }: Sea
         ]}>
         <ThemedText
           style={[styles.freeLabel, { color: showFree ? theme.success : theme.textSecondary }]}>
-          Free
+          {t.common.free}
         </ThemedText>
       </Pressable>
     </View>

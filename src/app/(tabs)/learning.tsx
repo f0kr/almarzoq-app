@@ -1,75 +1,143 @@
 import { Image } from 'expo-image';
-import { Link, useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect, useRouter, router } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 
-import { GradientAvatar } from '@/components/gradient-avatar';
+import { AppBar } from '@/components/app-bar';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
-import { Wordmark } from '@/components/wordmark';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
-import { useAsync } from '@/hooks/use-async';
 import { useTheme } from '@/hooks/use-theme';
-import { api, type DashboardCourse } from '@/lib/api';
-import { useSession } from '@/lib/session';
+import type { DashboardCourse } from '@/lib/api';
+import { t } from '@/lib/i18n';
+import { useDashboard } from '@/lib/queries';
+
+type Filter = 'all' | 'inProgress' | 'completed';
 
 export default function LearningScreen() {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { user } = useSession();
-  const { data, loading, error, refetch } = useAsync(() => api.dashboard());
+  const [filter, setFilter] = useState<Filter>('all');
+  const dashboard = useDashboard();
 
-  const inProgress = data?.coursesInProgress ?? [];
-  const completed = data?.completedCourses ?? [];
+  // Tabs stay mounted, so refresh whenever this tab is shown again (progress
+  // may have changed in the Player or on the web).
+  const { refetch } = dashboard;
+  useFocusEffect(
+    useCallback(() => {
+      refetch();
+    }, [refetch]),
+  );
+
+  const inProgress = dashboard.data?.coursesInProgress ?? [];
+  const completed = dashboard.data?.completedCourses ?? [];
+
+  const filters: { key: Filter; label: string }[] = [
+    { key: 'all', label: t.learning.allCourses },
+    { key: 'inProgress', label: t.learning.inProgress },
+    { key: 'completed', label: t.learning.completed },
+  ];
+
+  const showInProgress = filter !== 'completed';
+  const showCompleted = filter !== 'inProgress';
+  const nothingAtAll = inProgress.length === 0 && completed.length === 0;
+
+  const empty =
+    filter === 'all'
+      ? { title: t.learning.emptyAllTitle, body: t.learning.emptyAllBody }
+      : filter === 'inProgress'
+        ? { title: t.learning.emptyProgressTitle, body: t.learning.emptyProgressBody }
+        : { title: t.learning.emptyCompletedTitle, body: t.learning.emptyCompletedBody };
+
+  const visibleCount =
+    (showInProgress ? inProgress.length : 0) + (showCompleted ? completed.length : 0);
 
   return (
     <ThemedView style={styles.container}>
-      <View style={[styles.appBar, { paddingTop: insets.top + Spacing.two }]}>
-        <Wordmark size={21} />
-        <Link href="/account" asChild>
-          <Pressable hitSlop={8} accessibilityLabel="Profile">
-            <GradientAvatar
-              uri={user?.imageUrl}
-              size={38}
-              style={[styles.avatarRing, { borderColor: theme.backgroundElement }]}
-            />
-          </Pressable>
-        </Link>
-      </View>
+      <AppBar />
 
-      {loading && !data ? (
+      {dashboard.isPending ? (
         <LoadingState />
-      ) : error ? (
-        <ErrorState message={error} onRetry={refetch} />
+      ) : dashboard.isError && !dashboard.data ? (
+        <ErrorState error={dashboard.error} message={dashboard.error.message} onRetry={() => refetch()} />
       ) : (
-        <ScrollView contentContainerStyle={styles.content}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          refreshControl={
+            <RefreshControl
+              refreshing={dashboard.isRefetching}
+              onRefresh={() => refetch()}
+              tintColor={theme.tint}
+            />
+          }>
           <ThemedText type="title" style={styles.heading}>
-            My{' '}
-            <ThemedText style={[styles.headingAccent, { color: theme.tint }]}>Learning</ThemedText>
+            {t.learning.titleA}
+            <ThemedText type="title" style={[styles.headingAccent, { color: theme.tint }]}>
+              {t.learning.titleAccent}
+            </ThemedText>
           </ThemedText>
 
-          <View style={styles.section}>
-            <ThemedText type="sectionTitle">In progress</ThemedText>
-            {inProgress.length > 0 ? (
-              inProgress.map((course) => <LearningCard key={course.id} course={course} />)
-            ) : (
-              <EmptyState
-                title="Nothing in progress yet"
-                actionLabel="discover courses"
-                onAction={() => router.push('/(tabs)')}
-              />
-            )}
-          </View>
-
-          {completed.length > 0 && (
-            <View style={styles.section}>
-              <ThemedText type="sectionTitle">Completed</ThemedText>
-              {completed.map((course) => (
-                <LearningCard key={course.id} course={course} completed />
-              ))}
+          {!nothingAtAll && (
+            <View style={styles.filters} accessibilityRole="tablist">
+              {filters.map((f) => {
+                const active = filter === f.key;
+                return (
+                  <Pressable
+                    key={f.key}
+                    onPress={() => setFilter(f.key)}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: active }}
+                    style={[
+                      styles.filter,
+                      {
+                        backgroundColor: active ? theme.tint : theme.backgroundElement,
+                        borderColor: active ? theme.tint : theme.border,
+                      },
+                    ]}>
+                    <ThemedText
+                      style={[
+                        styles.filterLabel,
+                        { color: active ? theme.onTint : theme.textSecondary },
+                      ]}>
+                      {f.label}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
             </View>
+          )}
+
+          {visibleCount === 0 ? (
+            <EmptyState
+              title={empty.title}
+              subtitle={empty.body}
+              actionLabel={t.learning.discoverCourses}
+              onAction={() => router.navigate('/')}
+            />
+          ) : (
+            <>
+              {showInProgress && inProgress.length > 0 && (
+                <View style={styles.section}>
+                  {filter === 'all' && (
+                    <ThemedText type="sectionTitle">{t.learning.inProgress}</ThemedText>
+                  )}
+                  {inProgress.map((course) => (
+                    <LearningCard key={course.id} course={course} />
+                  ))}
+                </View>
+              )}
+              {showCompleted && completed.length > 0 && (
+                <View style={styles.section}>
+                  {filter === 'all' && (
+                    <ThemedText type="sectionTitle">{t.learning.completed}</ThemedText>
+                  )}
+                  {completed.map((course) => (
+                    <LearningCard key={course.id} course={course} completed />
+                  ))}
+                </View>
+              )}
+            </>
           )}
         </ScrollView>
       )}
@@ -87,69 +155,66 @@ function LearningCard({ course, completed }: { course: DashboardCourse; complete
   const nextChapter = Math.min(done + 1, Math.max(course.chaptersLength, 1));
 
   return (
-    <Link href={`/course/${course.id}`} asChild>
-      <Pressable
-        style={({ pressed }) => [
-          styles.card,
-          { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-          pressed && { borderColor: theme.borderStrong },
-        ]}>
-        {course.imageUrl ? (
-          <Image
-            source={{ uri: course.imageUrl }}
-            style={styles.thumb}
-            contentFit="cover"
-            transition={150}
-          />
-        ) : (
-          <View style={[styles.thumb, { backgroundColor: theme.backgroundSelected }]} />
+    <Pressable onPress={() => router.push(`/course/${course.id}`)}
+      style={({ pressed }) => [
+        styles.card,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+        pressed && { borderColor: theme.borderStrong },
+      ]}>
+      {course.imageUrl ? (
+        <Image
+          source={{ uri: course.imageUrl }}
+          style={styles.thumb}
+          contentFit="cover"
+          transition={150}
+        />
+      ) : (
+        <View style={[styles.thumb, { backgroundColor: theme.backgroundSelected }]} />
+      )}
+      <View style={styles.cardBody}>
+        {course.category && (
+          <ThemedText style={[styles.category, { color: theme.tint }]} numberOfLines={1}>
+            {course.category}
+          </ThemedText>
         )}
-        <View style={styles.cardBody}>
-          {course.category && (
-            <ThemedText style={[styles.category, { color: theme.tint }]} numberOfLines={1}>
-              {course.category}
-            </ThemedText>
-          )}
-          <ThemedText style={styles.title} numberOfLines={1}>
-            {course.title}
-          </ThemedText>
-          <View style={[styles.track, { backgroundColor: theme.border }]}>
-            <View style={[styles.fill, { width: `${pct}%`, backgroundColor: barColor }]} />
-          </View>
-          <ThemedText
-            style={[styles.progressLabel, { color: completed ? theme.success : theme.textSecondary }]}>
-            {completed
-              ? '✓ Completed'
-              : `${pct}% · Chapter ${nextChapter} of ${course.chaptersLength}`}
-          </ThemedText>
+        <ThemedText style={styles.title} numberOfLines={1}>
+          {course.title}
+        </ThemedText>
+        <View style={[styles.track, { backgroundColor: theme.border }]}>
+          <View style={[styles.fill, { width: `${pct}%`, backgroundColor: barColor }]} />
         </View>
-      </Pressable>
-    </Link>
+        <ThemedText
+          style={[
+            styles.progressLabel,
+            { color: completed ? theme.success : theme.textSecondary },
+          ]}>
+          {completed
+            ? t.courseCard.completed
+            : t.learning.chapterOf(pct, nextChapter, course.chaptersLength)}
+        </ThemedText>
+      </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  appBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 11,
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-  },
-  avatarRing: { borderWidth: 2 },
   content: {
     paddingHorizontal: 20,
     paddingTop: Spacing.one,
     paddingBottom: Spacing.six,
     gap: Spacing.four,
   },
-  heading: { marginBottom: Spacing.one },
-  headingAccent: {
-    fontFamily: Fonts.displayItalic,
-    fontSize: 25,
+  heading: { marginBottom: -Spacing.two },
+  headingAccent: { fontFamily: Fonts.displayItalic },
+  filters: { flexDirection: 'row', gap: Spacing.two },
+  filter: {
+    borderRadius: Radius.chip,
+    borderWidth: 1,
+    paddingHorizontal: 15,
+    paddingVertical: Spacing.two,
   },
+  filterLabel: { fontFamily: Fonts.sansMedium, fontSize: 12.5 },
   section: { gap: 12 },
   card: {
     flexDirection: 'row',
@@ -158,36 +223,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 9,
   },
-  thumb: {
-    width: 88,
-    height: 88,
-    borderRadius: 11,
-  },
-  cardBody: {
-    flex: 1,
-    minWidth: 0,
-    justifyContent: 'center',
-    gap: 5,
-  },
-  category: {
-    fontFamily: Fonts.sansSemibold,
-    fontSize: 11,
-  },
-  title: {
-    fontFamily: Fonts.sansSemibold,
-    fontSize: 14,
-  },
-  track: {
-    height: 6,
-    borderRadius: Radius.chip,
-    overflow: 'hidden',
-  },
-  fill: {
-    height: '100%',
-    borderRadius: Radius.chip,
-  },
-  progressLabel: {
-    fontFamily: Fonts.sans,
-    fontSize: 11.5,
-  },
+  thumb: { width: 88, height: 88, borderRadius: 11 },
+  cardBody: { flex: 1, minWidth: 0, justifyContent: 'center', gap: 5 },
+  category: { fontFamily: Fonts.sansSemibold, fontSize: 11 },
+  title: { fontFamily: Fonts.sansSemibold, fontSize: 14 },
+  track: { height: 6, borderRadius: Radius.chip, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: Radius.chip },
+  progressLabel: { fontFamily: Fonts.sans, fontSize: 11.5 },
 });

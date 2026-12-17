@@ -1,6 +1,6 @@
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
-import { Fonts, ThemeColor } from '@/constants/theme';
+import { Fonts, scaleFontStyle, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 /**
@@ -44,12 +44,12 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
 
   return (
     <Text
-      style={[
+      style={scaleFontStyle([
         { color: theme[themeColor ?? 'text'] },
         styles[type],
         type === 'linkPrimary' && { color: theme.tint },
         style,
-      ]}
+      ])}
       {...rest}
     />
   );

@@ -1,20 +1,35 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
+import { useEvent, useEventListener } from 'expo';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useVideoPlayer, VideoView } from 'expo-video';
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
+import { useEffect, useRef } from 'react';
+import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Toast } from '@/components/ui/toast';
+import { BackButton } from '@/components/ui/back-button';
+import { DirectionalIcon } from '@/components/ui/directional-icon';
 import { ErrorState, LoadingState } from '@/components/ui/states';
-import { Fonts, Radius, Spacing } from '@/constants/theme';
-import { useAsync } from '@/hooks/use-async';
+import { Toast } from '@/components/ui/toast';
+import { Fonts, Overlay, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { api, type PlayerChapter } from '@/lib/api';
+import { useToast } from '@/hooks/use-toast';
+import type { PlayerChapter } from '@/lib/api';
 import { formatMinutes } from '@/lib/format';
+import { t } from '@/lib/i18n';
+import { useChapter, useSetChapterProgress } from '@/lib/queries';
+import { getResumePosition, saveResumePosition } from '@/lib/resume';
+
+function configurePlayer(player: VideoPlayer) {
+  player.loop = false;
+  player.timeUpdateEventInterval = 5;
+}
+
+/** Seeking mutates the native player object; kept out of render code. */
+function seekTo(player: VideoPlayer, seconds: number) {
+  player.currentTime = seconds;
+}
 
 export default function PlayerScreen() {
   const { courseId, chapterId } = useLocalSearchParams<{
@@ -24,40 +39,58 @@ export default function PlayerScreen() {
   const router = useRouter();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const toast = useToast();
 
-  const { data, loading, error, refetch } = useAsync(
-    () => api.chapter(courseId, chapterId),
-    [courseId, chapterId],
-  );
+  const chapter = useChapter(courseId, chapterId);
+  const data = chapter.data;
+  const progress = useSetChapterProgress();
 
-  // Local mirror of completion so the button + progress bar react instantly.
-  const [chapters, setChapters] = useState<PlayerChapter[]>([]);
-  const [completed, setCompleted] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const player = useVideoPlayer(null, configurePlayer);
 
+  // Swap the source whenever we land on a new (accessible) chapter, and
+  // resume from the saved position.
+  const playbackUrl = data?.playbackUrl ?? null;
   useEffect(() => {
-    if (data) {
-      setChapters(data.chapters);
-      setCompleted(data.isCompleted);
+    player.replace(playbackUrl);
+    if (playbackUrl) {
+      const resumeAt = getResumePosition(chapterId);
+      if (resumeAt > 0) seekTo(player, resumeAt);
     }
-  }, [data]);
+  }, [playbackUrl, chapterId, player]);
 
-  const player = useVideoPlayer(null, (p) => {
-    p.loop = false;
+  const { status } = useEvent(player, 'statusChange', { status: player.status });
+
+  useEventListener(player, 'timeUpdate', ({ currentTime }) => {
+    saveResumePosition(chapterId, currentTime, player.duration);
   });
 
-  // Swap the source whenever we land on a new (accessible) chapter.
+  // Finishing the video marks the chapter complete (once per visit).
+  const autoCompleted = useRef(false);
   useEffect(() => {
-    player.replace(data?.playbackUrl ?? null);
-  }, [data?.playbackUrl, player]);
+    autoCompleted.current = false;
+  }, [chapterId]);
 
-  const showToast = (message: string) => {
-    setToast(message);
-    setTimeout(() => setToast(null), 1900);
+  const setCompleted = (isCompleted: boolean, { announce }: { announce: boolean }) => {
+    progress.mutate(
+      { courseId, chapterId, isCompleted },
+      {
+        onSuccess: () => {
+          if (!announce || !isCompleted || !data) return;
+          toast.show(data.nextChapterId ? t.player.onToNext : t.player.courseFinished);
+        },
+        onError: () => toast.show(t.player.saveFailed),
+      },
+    );
   };
 
-  if (loading && !data) {
+  useEventListener(player, 'playToEnd', () => {
+    saveResumePosition(chapterId, 0, 0);
+    if (!data || data.isCompleted || autoCompleted.current) return;
+    autoCompleted.current = true;
+    setCompleted(true, { announce: true });
+  });
+
+  if (chapter.isPending) {
     return (
       <ThemedView style={styles.container}>
         <Stack.Screen options={{ headerShown: false }} />
@@ -66,90 +99,96 @@ export default function PlayerScreen() {
     );
   }
 
-  if (error || !data) {
+  if (!data) {
     return (
       <ThemedView style={styles.container}>
         <Stack.Screen options={{ headerShown: false }} />
-        <ErrorState message={error ?? 'Chapter not found'} onRetry={refetch} />
+        <View style={[styles.header, { paddingTop: insets.top + Spacing.two }]}>
+          <BackButton />
+        </View>
+        <ErrorState
+          error={chapter.error}
+          message={chapter.error?.message ?? t.player.lessonNotFound}
+          onRetry={() => chapter.refetch()}
+        />
       </ThemedView>
     );
   }
 
+  const chapters = data.chapters;
   const doneCount = chapters.filter((c) => c.isCompleted).length;
-  const pct = chapters.length
-    ? Math.round((doneCount / chapters.length) * 100)
-    : 0;
+  const pct = chapters.length ? Math.round((doneCount / chapters.length) * 100) : 0;
+  const next = data.nextChapterId ? chapters.find((c) => c.id === data.nextChapterId) : undefined;
 
   const openChapter = (ch: PlayerChapter) => {
     if (ch.id === chapterId) return;
     if (ch.isLocked) {
-      showToast('Enroll to unlock this chapter');
+      toast.show(t.course.enrollToUnlock);
       return;
     }
     router.replace(`/player/${courseId}/${ch.id}`);
   };
 
-  const toggleComplete = async () => {
-    const next = !completed;
-    setSaving(true);
-    setCompleted(next); // optimistic
-    setChapters((prev) =>
-      prev.map((c) => (c.id === chapterId ? { ...c, isCompleted: next } : c)),
-    );
-    try {
-      await api.setChapterProgress(courseId, chapterId, next);
-      if (next && data.nextChapterId) {
-        showToast('Nice — on to the next chapter');
-      }
-    } catch {
-      setCompleted(!next); // revert
-      setChapters((prev) =>
-        prev.map((c) => (c.id === chapterId ? { ...c, isCompleted: !next } : c)),
-      );
-      showToast('Could not save progress');
-    } finally {
-      setSaving(false);
-    }
-  };
+  const length = formatMinutes(data.durationSeconds);
 
   return (
     <ThemedView style={styles.container}>
       <Stack.Screen options={{ headerShown: false }} />
 
-      {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + Spacing.two }]}>
-        <Pressable
-          onPress={() => router.back()}
-          style={[
-            styles.backBtn,
-            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-          ]}>
-          <Ionicons name="chevron-back" size={18} color={theme.text} />
-        </Pressable>
+        <BackButton />
         <ThemedText type="subtitle" style={styles.headerTitle} numberOfLines={1}>
           {data.courseTitle}
         </ThemedText>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Video */}
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + Spacing.six }]}
+        showsVerticalScrollIndicator={false}>
+        {/* Video. The player is always mounted with a spinner on top while it
+            loads, rather than hidden until ready: hiding it is what left some
+            iPhones spinning forever on the web. */}
         <View style={styles.videoWrap}>
           {data.playbackUrl ? (
-            <VideoView
-              player={player}
-              style={styles.video}
-              contentFit="contain"
-              nativeControls
-            />
+            <>
+              <VideoView
+                player={player}
+                style={styles.video}
+                contentFit="contain"
+                nativeControls
+                allowsPictureInPicture
+              />
+              {status === 'loading' && (
+                <View style={styles.videoOverlay} pointerEvents="none">
+                  <ActivityIndicator color={Overlay.onLetterbox} />
+                </View>
+              )}
+              {status === 'error' && (
+                <View style={styles.videoOverlay}>
+                  <Ionicons name="alert-circle-outline" size={30} color={Overlay.onLetterbox} />
+                  <ThemedText type="small" style={styles.videoNote}>
+                    {t.common.somethingWentWrong}
+                  </ThemedText>
+                  <Pressable
+                    onPress={() => player.replace(data.playbackUrl)}
+                    accessibilityRole="button"
+                    style={styles.retry}>
+                    <ThemedText type="smallBold" style={styles.videoNote}>
+                      {t.common.tryAgain}
+                    </ThemedText>
+                  </Pressable>
+                </View>
+              )}
+            </>
           ) : (
-            <View style={styles.video}>
+            <View style={styles.videoOverlay}>
               <Ionicons
-                name="videocam-off-outline"
+                name={data.isLocked ? 'lock-closed-outline' : 'videocam-off-outline'}
                 size={34}
-                color="rgba(252,250,247,0.7)"
+                color={Overlay.onLetterbox}
               />
               <ThemedText type="small" style={styles.videoNote}>
-                This lesson isn’t available yet
+                {data.isLocked ? t.player.locked : t.player.notAvailable}
               </ThemedText>
             </View>
           )}
@@ -160,38 +199,93 @@ export default function PlayerScreen() {
             {data.title}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary" style={styles.meta}>
-            Chapter {data.position + 1} of {data.chapterCount}
-            {formatMinutes(data.durationSeconds)
-              ? ` · ${formatMinutes(data.durationSeconds)}`
-              : ''}
+            {t.player.chapterOf(data.position + 1, data.chapterCount)}
+            {length ? ` · ${length}` : ''}
           </ThemedText>
 
-          <Pressable
-            onPress={toggleComplete}
-            disabled={saving}
-            style={({ pressed }) => [
-              styles.markBtn,
-              completed
-                ? { backgroundColor: theme.success, borderColor: theme.success }
-                : { backgroundColor: theme.backgroundElement, borderColor: theme.borderStrong },
-              pressed && styles.pressed,
-            ]}>
-            <ThemedText
-              style={[styles.markLabel, { color: completed ? theme.onTint : theme.text }]}>
-              {completed ? 'Completed ✓' : 'Mark as complete'}
-            </ThemedText>
-          </Pressable>
+          {!data.isLocked && (
+            <View style={styles.actions}>
+              <Pressable
+                onPress={() => setCompleted(!data.isCompleted, { announce: true })}
+                disabled={progress.isPending}
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: data.isCompleted, busy: progress.isPending }}
+                style={({ pressed }) => [
+                  styles.actionBtn,
+                  data.isCompleted
+                    ? { backgroundColor: theme.success, borderColor: theme.success }
+                    : { backgroundColor: theme.backgroundElement, borderColor: theme.borderStrong },
+                  pressed && styles.pressed,
+                ]}>
+                <ThemedText
+                  style={[
+                    styles.actionLabel,
+                    { color: data.isCompleted ? theme.onTint : theme.text },
+                  ]}>
+                  {data.isCompleted ? t.player.completed : t.player.markComplete}
+                </ThemedText>
+              </Pressable>
+
+              {next && !next.isLocked && (
+                <Pressable
+                  onPress={() => openChapter(next)}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [
+                    styles.actionBtn,
+                    styles.nextBtn,
+                    { backgroundColor: theme.tint, borderColor: theme.tint },
+                    pressed && styles.pressed,
+                  ]}>
+                  <ThemedText style={[styles.actionLabel, { color: theme.onTint }]}>
+                    {t.player.nextLesson}
+                  </ThemedText>
+                  <DirectionalIcon name="arrow-forward" size={15} color={theme.onTint} />
+                </Pressable>
+              )}
+            </View>
+          )}
 
           {/* Course progress */}
-          <View style={[styles.track, { backgroundColor: theme.border }]}>
+          <View
+            style={[styles.track, { backgroundColor: theme.border }]}
+            accessibilityRole="progressbar"
+            accessibilityValue={{ min: 0, max: 100, now: pct }}>
             <View style={[styles.fill, { width: `${pct}%`, backgroundColor: theme.tint }]} />
           </View>
           <ThemedText type="small" themeColor="textSecondary" style={styles.progressLabel}>
-            Course progress · {pct}%
+            {t.player.courseProgress(pct)}
           </ThemedText>
 
-          <ThemedText type="subtitle" style={styles.upNext}>
-            Up next
+          {data.group && (
+            <>
+              <ThemedText type="subtitle" style={styles.listTitle}>
+                {t.player.classGroup}
+              </ThemedText>
+              <LinkRow
+                icon={groupIcon(data.group.url)}
+                title={data.group.name || t.player.joinGroup}
+                url={data.group.url}
+              />
+            </>
+          )}
+
+          {!!data.attachments?.length && (
+            <>
+              <ThemedText type="subtitle" style={[styles.listTitle, !!data.group && styles.spaced]}>
+                {t.player.attachments}
+              </ThemedText>
+              <View style={styles.list}>
+                {data.attachments.map((a) => (
+                  <LinkRow key={a.id} icon="document-attach-outline" title={a.name} url={a.url} />
+                ))}
+              </View>
+            </>
+          )}
+
+          <ThemedText
+            type="subtitle"
+            style={[styles.listTitle, (!!data.group || !!data.attachments?.length) && styles.spaced]}>
+            {t.player.chapters}
           </ThemedText>
           <View style={styles.list}>
             {chapters.map((ch) => (
@@ -206,8 +300,43 @@ export default function PlayerScreen() {
         </View>
       </ScrollView>
 
-      <Toast message={toast} bottomOffset={insets.bottom + 40} />
+      <Toast message={toast.message} bottomOffset={insets.bottom + 40} />
     </ThemedView>
+  );
+}
+
+function groupIcon(url: string): keyof typeof Ionicons.glyphMap {
+  if (url.includes('whatsapp')) return 'logo-whatsapp';
+  if (url.includes('t.me')) return 'paper-plane-outline';
+  return 'people-outline';
+}
+
+/** An external link row: class group or attachment, opened outside the app. */
+function LinkRow({
+  icon,
+  title,
+  url,
+}: {
+  icon: keyof typeof Ionicons.glyphMap;
+  title: string;
+  url: string;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={() => Linking.openURL(url).catch(() => {})}
+      accessibilityRole="link"
+      style={({ pressed }) => [
+        styles.row,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+        pressed && styles.pressed,
+      ]}>
+      <Ionicons name={icon} size={17} color={theme.tint} />
+      <ThemedText style={[styles.rowTitle, { fontFamily: Fonts.sansMedium }]} numberOfLines={1}>
+        {title}
+      </ThemedText>
+      <Ionicons name="open-outline" size={15} color={theme.textMuted} />
+    </Pressable>
   );
 }
 
@@ -242,6 +371,8 @@ function ChapterRow({
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityState={{ selected: active, disabled: chapter.isLocked }}
       style={({ pressed }) => [
         styles.row,
         active
@@ -255,19 +386,14 @@ function ChapterRow({
           styles.rowTitle,
           {
             fontFamily: active ? Fonts.sansSemibold : Fonts.sansMedium,
-            color: active
-              ? theme.onTint
-              : chapter.isLocked
-                ? theme.textMuted
-                : theme.text,
+            color: active ? theme.onTint : chapter.isLocked ? theme.textMuted : theme.text,
           },
         ]}
         numberOfLines={1}>
         {chapter.title}
       </ThemedText>
       {len ? (
-        <ThemedText
-          style={[styles.rowLen, { color: active ? theme.onTint : theme.textSecondary }]}>
+        <ThemedText style={[styles.rowLen, { color: active ? theme.onTint : theme.textSecondary }]}>
           {len}
         </ThemedText>
       ) : null}
@@ -284,56 +410,46 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingBottom: Spacing.two,
   },
-  backBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 999,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   headerTitle: { flex: 1, fontSize: 16 },
-  scroll: { paddingBottom: Spacing.six },
+  scroll: {},
   videoWrap: {
     width: '100%',
     aspectRatio: 16 / 9,
-    // Fixed letterbox — video always sits on dark, in either theme.
-    backgroundColor: '#26231f',
+    backgroundColor: Overlay.letterbox,
   },
-  video: {
-    width: '100%',
-    height: '100%',
+  video: { width: '100%', height: '100%' },
+  videoOverlay: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    start: 0,
+    end: 0,
     alignItems: 'center',
     justifyContent: 'center',
     gap: Spacing.two,
   },
-  videoNote: { color: 'rgba(252,250,247,0.7)' },
-  body: {
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.four,
-  },
+  videoNote: { color: Overlay.onLetterbox },
+  retry: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.one },
+  body: { paddingHorizontal: Spacing.four, paddingTop: Spacing.four },
   chapterTitle: { fontSize: 21, marginBottom: 5 },
   meta: { marginBottom: Spacing.three },
-  markBtn: {
+  actions: { flexDirection: 'row', gap: Spacing.two, marginBottom: Spacing.three },
+  actionBtn: {
+    flex: 1,
     borderRadius: Radius.chip,
     borderWidth: 1,
     paddingVertical: 13,
     alignItems: 'center',
-    marginBottom: Spacing.three,
+    justifyContent: 'center',
   },
-  markLabel: {
-    fontFamily: Fonts.sansSemibold,
-    fontSize: 14,
-  },
-  track: {
-    height: 7,
-    borderRadius: 999,
-    overflow: 'hidden',
-  },
-  fill: { height: '100%', borderRadius: 999 },
+  nextBtn: { flexDirection: 'row', gap: 6 },
+  actionLabel: { fontFamily: Fonts.sansSemibold, fontSize: 14 },
+  track: { height: 7, borderRadius: Radius.chip, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: Radius.chip },
   progressLabel: { marginTop: 7, marginBottom: Spacing.four },
-  upNext: { fontSize: 17, marginBottom: Spacing.three },
+  listTitle: { fontSize: 17, marginBottom: Spacing.three },
   list: { gap: Spacing.two },
+  spaced: { marginTop: Spacing.four },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -344,10 +460,6 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
   },
   rowTitle: { flex: 1, fontSize: 13 },
-  rowLen: {
-    fontFamily: Fonts.sans,
-    fontSize: 11,
-    opacity: 0.75,
-  },
+  rowLen: { fontFamily: Fonts.sans, fontSize: 11, opacity: 0.75 },
   pressed: { opacity: 0.85 },
 });

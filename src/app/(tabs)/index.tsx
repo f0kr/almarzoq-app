@@ -1,70 +1,58 @@
-import { Link } from 'expo-router';
 import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { AppBar } from '@/components/app-bar';
 import { Categories } from '@/components/categories';
 import { CourseCard } from '@/components/course-card';
 import { FeaturedBanner } from '@/components/featured-banner';
-import { GradientAvatar } from '@/components/gradient-avatar';
+import { JournalCard } from '@/components/journal-card';
 import { SearchInput } from '@/components/search-input';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Wordmark } from '@/components/wordmark';
-import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
+import { EmptyState, ErrorState, LoadingState, OfflineState } from '@/components/ui/states';
 import { Spacing } from '@/constants/theme';
-import { useAsync } from '@/hooks/use-async';
+import { useBackToExit } from '@/hooks/use-back-to-exit';
 import { useDebounce } from '@/hooks/use-debounce';
-import { useSession } from '@/lib/session';
+import { useOnline } from '@/hooks/use-online';
 import { useTheme } from '@/hooks/use-theme';
-import { api } from '@/lib/api';
+import { t } from '@/lib/i18n';
+import { useCategories, useHome, usePreloadTabs } from '@/lib/queries';
 
 export default function DiscoverScreen() {
   const theme = useTheme();
-  const insets = useSafeAreaInsets();
-  const { user } = useSession();
+  useBackToExit();
 
   const [search, setSearch] = useState('');
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [showFree, setShowFree] = useState(false);
-  const debouncedSearch = useDebounce(search, 700);
+  const debouncedSearch = useDebounce(search, 500);
 
   const isFiltering = search.trim().length > 0 || categoryId !== null || showFree;
 
-  const categoriesState = useAsync(() => api.categories());
-  const { data, loading, error, refetch } = useAsync(
-    () =>
-      api.home({
-        title: debouncedSearch.trim() || undefined,
-        categoryId: categoryId ?? undefined,
-        free: showFree || undefined,
-      }),
-    [debouncedSearch, categoryId, showFree],
-  );
+  const categories = useCategories();
+  const home = useHome({
+    title: debouncedSearch.trim() || undefined,
+    categoryId: categoryId ?? undefined,
+    free: showFree || undefined,
+  });
 
-  const courses = data?.courses ?? [];
-  const categories = categoriesState.data?.categories ?? [];
-  const featured = !isFiltering ? (data?.featured ?? null) : null;
+  // After the first successful load, fetch the other tabs in the background.
+  usePreloadTabs(home.isSuccess);
+
+  const online = useOnline();
+  // While offline, a new search/filter can't run: it shows the previous
+  // results as a placeholder. Don't present those as matches for the new
+  // filter: show the offline state instead.
+  const waitingOffline = home.isPlaceholderData && (!online || home.fetchStatus === 'paused');
+  const courses = waitingOffline ? [] : (home.data?.courses ?? []);
+  const featured = !isFiltering ? (home.data?.featured ?? null) : null;
   const resultsLabel = isFiltering
-    ? `${courses.length} ${courses.length === 1 ? 'course' : 'courses'}`
-    : 'Popular now';
+    ? t.discover.resultCount(courses.length)
+    : t.discover.popularNow;
 
   return (
     <ThemedView style={styles.container}>
-      {/* Fixed app bar: wordmark on the left, profile on the right */}
-      <View style={[styles.appBar, { paddingTop: insets.top + Spacing.two }]}>
-        <Wordmark size={21} />
-
-        <Link href="/account" asChild>
-          <Pressable hitSlop={8} accessibilityLabel="Profile" style={styles.avatarButton}>
-            <GradientAvatar
-              uri={user?.imageUrl}
-              size={38}
-              style={[styles.avatarRing, { borderColor: theme.backgroundElement }]}
-            />
-          </Pressable>
-        </Link>
-      </View>
+      <AppBar />
 
       <FlatList
         data={courses}
@@ -80,7 +68,11 @@ export default function DiscoverScreen() {
               showFree={showFree}
               onToggleFree={() => setShowFree((prev) => !prev)}
             />
-            <Categories items={categories} activeId={categoryId} onSelect={setCategoryId} />
+            <Categories
+              items={categories.data ?? []}
+              activeId={categoryId}
+              onSelect={setCategoryId}
+            />
             {featured && <FeaturedBanner course={featured} />}
             {courses.length > 0 && (
               <ThemedText type="sectionTitle" style={styles.resultsLabel}>
@@ -98,23 +90,33 @@ export default function DiscoverScreen() {
             masters={item.masters}
             price={item.price}
             chaptersLength={item.chaptersLength}
+            progress={item.progress}
           />
         )}
         ItemSeparatorComponent={() => <View style={{ height: Spacing.four }} />}
+        ListFooterComponent={home.isPending || waitingOffline ? null : <JournalCard />}
         refreshControl={
           <RefreshControl
-            refreshing={loading && courses.length > 0}
-            onRefresh={refetch}
+            refreshing={home.isRefetching && !home.isPlaceholderData}
+            onRefresh={() => {
+              home.refetch();
+              categories.refetch();
+            }}
             tintColor={theme.tint}
           />
         }
         ListEmptyComponent={
-          loading ? (
+          waitingOffline ? (
+            <OfflineState />
+          ) : home.isPending ? (
             <LoadingState />
-          ) : error ? (
-            <ErrorState message={error} onRetry={refetch} />
+          ) : home.isError ? (
+            <ErrorState error={home.error} message={home.error.message} onRetry={() => home.refetch()} />
+          ) : home.isPlaceholderData ? (
+            // The new filter's results are still on their way.
+            <LoadingState />
           ) : (
-            <EmptyState title="No courses match" subtitle="try clearing filters" />
+            <EmptyState title={t.discover.noMatchTitle} subtitle={t.discover.noMatchBody} />
           )
         }
       />
@@ -125,20 +127,6 @@ export default function DiscoverScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  appBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 11,
-    paddingHorizontal: 20,
-    paddingBottom: 12,
-  },
-  avatarButton: {
-    borderRadius: 999,
-  },
-  avatarRing: {
-    borderWidth: 2,
   },
   listHeader: {
     gap: Spacing.two,
