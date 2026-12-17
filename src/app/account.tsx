@@ -1,165 +1,202 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { router, useRouter, type Href } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GradientAvatar } from '@/components/gradient-avatar';
+import { LanguageSwitch } from '@/components/language-switch';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Toast } from '@/components/ui/toast';
+import { BackButton } from '@/components/ui/back-button';
+import { DirectionalIcon } from '@/components/ui/directional-icon';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
-import { useAsync } from '@/hooks/use-async';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
-import { api } from '@/lib/api';
-import { usePreference } from '@/lib/preferences';
+import { formatNumber } from '@/lib/format';
+import { t } from '@/lib/i18n';
+import { openJournal, openPrivacy } from '@/lib/open-journal';
+import { useDashboard } from '@/lib/queries';
 import { useSession } from '@/lib/session';
 
+/**
+ * Profile, opened from the avatar on the tab screens. Per the July scope
+ * decision it carries identity, stats and sign out, plus what the web's
+ * profile offers (edit details, password) and the language switch. The
+ * design's Notifications / Downloads / Payment methods / Help placeholders
+ * were dropped on purpose.
+ */
 export default function AccountScreen() {
   const insets = useSafeAreaInsets();
   const theme = useTheme();
-  const router = useRouter();
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const { user, signOut } = useSession();
-  const [toast, setToast] = useState<string | null>(null);
+  const dashboard = useDashboard();
 
-  const { data } = useAsync(() => api.dashboard());
-
-  if (!user) return null;
-
-  const inProgress = data?.coursesInProgress ?? [];
-  const completed = data?.completedCourses ?? [];
-  const roleLabel = user.role === 'TEACHER' ? 'Master' : 'Student';
-
-  const comingSoon = (label: string) => {
-    setToast(`${label} is coming soon`);
-    setTimeout(() => setToast(null), 1900);
-  };
+  const inProgress = dashboard.data?.coursesInProgress ?? [];
+  const completed = dashboard.data?.completedCourses ?? [];
+  const roleLabel = user?.role === 'TEACHER' ? t.profile.roleMaster : t.profile.roleStudent;
 
   return (
     <ThemedView style={styles.container}>
       <View style={[styles.header, { paddingTop: insets.top + Spacing.two }]}>
-        <Pressable
-          onPress={() => router.back()}
-          accessibilityLabel="Go back"
-          style={[
-            styles.backBtn,
-            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-          ]}>
-          <Ionicons name="chevron-back" size={16} color={theme.text} />
-        </Pressable>
-        <ThemedText style={styles.headerTitle}>Profile</ThemedText>
+        <BackButton />
+        <ThemedText style={styles.headerTitle} accessibilityRole="header">
+          {t.profile.title}
+        </ThemedText>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + Spacing.five }]}>
         {/* Identity */}
         <View
           style={[
+            styles.card,
             styles.identity,
             { backgroundColor: theme.backgroundElement, borderColor: theme.border },
           ]}>
-          <GradientAvatar uri={user.imageUrl} size={58} />
+          <GradientAvatar uri={user?.imageUrl} size={58} />
           <View style={styles.identityText}>
             <ThemedText style={styles.name} numberOfLines={1}>
-              {user.name ?? user.email}
+              {user?.name ?? user?.email ?? ''}
             </ThemedText>
+            {user?.name && user.email ? (
+              <ThemedText
+                style={[styles.identitySub, { color: theme.textSecondary }]}
+                numberOfLines={1}>
+                {user.email}
+              </ThemedText>
+            ) : null}
             <ThemedText style={[styles.identitySub, { color: theme.textSecondary }]}>
               {roleLabel}
             </ThemedText>
           </View>
         </View>
 
-        {/* Derived stats. The design also showed a Certificates tile; that was
-            dropped from scope along with the rest of the certificate UI. */}
+        {/* Stats derived from the dashboard */}
         <View style={styles.stats}>
-          <StatCard value={inProgress.length + completed.length} label="Courses" />
-          <StatCard value={completed.length} label="Completed" />
+          <StatCard
+            value={dashboard.data ? formatNumber(inProgress.length + completed.length) : '–'}
+            label={t.profile.statCourses}
+          />
+          <StatCard
+            value={dashboard.data ? formatNumber(completed.length) : '–'}
+            label={t.profile.statCompleted}
+          />
         </View>
 
-        {/* Settings */}
+        {/* Language */}
+        <View style={styles.group}>
+          <ThemedText type="smallBold" themeColor="textSecondary" style={styles.groupLabel}>
+            {t.profile.language}
+          </ThemedText>
+          <LanguageSwitch />
+          <ThemedText type="small" themeColor="textMuted" style={styles.groupLabel}>
+            {t.profile.languageNote}
+          </ThemedText>
+        </View>
+
+        {/* Account */}
         <View
-          style={[
-            styles.settings,
-            { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-          ]}>
-          <NotificationsRow />
-          <SettingRow label="Downloads" onPress={() => comingSoon('Downloads')} divider />
-          <SettingRow label="Payment methods" onPress={() => comingSoon('Payments')} divider />
-          <SettingRow label="Help & support" onPress={() => comingSoon('Help')} />
+          style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+          <LinkRow icon="person-outline" label={t.profile.editProfile} href="/edit-profile" divider />
+          <LinkRow
+            icon="lock-closed-outline"
+            label={t.profile.changePassword}
+            href="/change-password"
+            divider
+          />
+          <LinkRow
+            icon="information-circle-outline"
+            label={t.profile.aboutUs}
+            href="/about"
+            divider
+          />
+          <Pressable
+            onPress={() => openJournal(scheme)}
+            accessibilityRole="link"
+            accessibilityHint={t.journal.opensInBrowser}
+            style={({ pressed }) => [styles.row, pressed && { backgroundColor: theme.backgroundAlt }]}>
+            <Ionicons name="newspaper-outline" size={18} color={theme.textSecondary} />
+            <ThemedText style={styles.rowLabel}>{t.journal.title}</ThemedText>
+            <Ionicons name="open-outline" size={15} color={theme.textMuted} />
+          </Pressable>
+          <Pressable
+            onPress={() => openPrivacy(scheme)}
+            accessibilityRole="link"
+            style={({ pressed }) => [
+              styles.row,
+              { borderTopWidth: 1, borderTopColor: theme.border },
+              pressed && { backgroundColor: theme.backgroundAlt },
+            ]}>
+            <Ionicons name="shield-checkmark-outline" size={18} color={theme.textSecondary} />
+            <ThemedText style={styles.rowLabel}>{t.legal.privacyPolicy}</ThemedText>
+            <Ionicons name="open-outline" size={15} color={theme.textMuted} />
+          </Pressable>
         </View>
 
         <Pressable
           onPress={signOut}
+          accessibilityRole="button"
           style={({ pressed }) => [
             styles.signOut,
             { backgroundColor: theme.backgroundElement, borderColor: theme.border },
             pressed && { borderColor: theme.tint },
           ]}>
-          <ThemedText style={[styles.signOutText, { color: theme.tint }]}>Sign out</ThemedText>
+          <ThemedText style={[styles.signOutText, { color: theme.tint }]}>
+            {t.common.signOut}
+          </ThemedText>
+        </Pressable>
+
+        <Pressable
+          onPress={() => router.push('/delete-account')}
+          accessibilityRole="button"
+          hitSlop={8}
+          style={({ pressed }) => [styles.deleteAccount, pressed && { opacity: 0.6 }]}>
+          <ThemedText type="small" style={{ color: theme.danger }}>
+            {t.account.deleteTitle}
+          </ThemedText>
         </Pressable>
       </ScrollView>
-
-      <Toast message={toast} bottomOffset={insets.bottom + Spacing.five} />
     </ThemedView>
   );
 }
 
-function StatCard({ value, label }: { value: number; label: string }) {
+function StatCard({ value, label }: { value: string; label: string }) {
   const theme = useTheme();
   return (
     <View
-      style={[
-        styles.statCard,
-        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-      ]}>
+      style={[styles.statCard, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
       <ThemedText style={styles.statValue}>{value}</ThemedText>
       <ThemedText style={[styles.statLabel, { color: theme.textSecondary }]}>{label}</ThemedText>
     </View>
   );
 }
 
-function SettingRow({
+function LinkRow({
+  icon,
   label,
-  onPress,
+  href,
   divider,
 }: {
+  icon: keyof typeof Ionicons.glyphMap;
   label: string;
-  onPress: () => void;
+  href: Href;
   divider?: boolean;
 }) {
   const theme = useTheme();
+  const router = useRouter();
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => router.push(href)}
+      accessibilityRole="button"
       style={({ pressed }) => [
         styles.row,
         divider && { borderBottomWidth: 1, borderBottomColor: theme.border },
         pressed && { backgroundColor: theme.backgroundAlt },
       ]}>
+      <Ionicons name={icon} size={18} color={theme.textSecondary} />
       <ThemedText style={styles.rowLabel}>{label}</ThemedText>
-      <Ionicons name="chevron-forward" size={15} color={theme.textMuted} />
-    </Pressable>
-  );
-}
-
-/** Local-only notifications switch, drawn as the handoff's pill toggle. */
-function NotificationsRow() {
-  const theme = useTheme();
-  const { value, toggle } = usePreference('notifications');
-
-  return (
-    <Pressable
-      onPress={toggle}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: value }}
-      style={[styles.row, { borderBottomWidth: 1, borderBottomColor: theme.border }]}>
-      <ThemedText style={styles.rowLabel}>Notifications</ThemedText>
-      <View
-        style={[
-          styles.track,
-          { backgroundColor: value ? theme.success : theme.borderStrong },
-        ]}>
-        <Animated.View style={[styles.knob, { left: value ? 21 : 3 }]} />
-      </View>
+      <DirectionalIcon name="chevron-forward" size={15} color={theme.textMuted} />
     </Pressable>
   );
 }
@@ -173,44 +210,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingBottom: 14,
   },
-  backBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: Radius.chip,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerTitle: {
-    fontFamily: Fonts.display,
-    fontSize: 18,
-  },
-  content: {
-    paddingHorizontal: 20,
-    paddingBottom: Spacing.six,
-    gap: 18,
-  },
-  identity: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 15,
-    borderRadius: Radius.card,
-    borderWidth: 1,
-    padding: Spacing.three,
-  },
+  headerTitle: { fontFamily: Fonts.display, fontSize: 18, lineHeight: 26 },
+  content: { paddingHorizontal: 20, gap: 18 },
+  card: { borderRadius: Radius.card, borderWidth: 1, overflow: 'hidden' },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 15, padding: Spacing.three },
   identityText: { flex: 1, minWidth: 0, gap: 2 },
-  name: {
-    fontFamily: Fonts.display,
-    fontSize: 18,
-  },
-  identitySub: {
-    fontFamily: Fonts.sans,
-    fontSize: 12.5,
-  },
-  stats: {
-    flexDirection: 'row',
-    gap: 12,
-  },
+  name: { fontFamily: Fonts.display, fontSize: 18, lineHeight: 26 },
+  identitySub: { fontFamily: Fonts.sans, fontSize: 12.5 },
+  stats: { flexDirection: 'row', gap: 12 },
   statCard: {
     flex: 1,
     borderRadius: Radius.tile,
@@ -219,19 +226,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 2,
   },
-  statValue: {
-    fontFamily: Fonts.sansBold,
-    fontSize: 18,
-  },
-  statLabel: {
-    fontFamily: Fonts.sans,
-    fontSize: 11.5,
-  },
-  settings: {
-    borderRadius: Radius.card,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
+  statValue: { fontFamily: Fonts.sansBold, fontSize: 18 },
+  statLabel: { fontFamily: Fonts.sans, fontSize: 11.5 },
+  group: { gap: Spacing.two },
+  groupLabel: { paddingHorizontal: Spacing.one },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -239,33 +237,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: 15,
   },
-  rowLabel: {
-    flex: 1,
-    fontFamily: Fonts.sansMedium,
-    fontSize: 14,
-  },
-  track: {
-    width: 44,
-    height: 26,
-    borderRadius: Radius.chip,
-  },
-  knob: {
-    position: 'absolute',
-    top: 3,
-    width: 20,
-    height: 20,
-    borderRadius: Radius.chip,
-    // The knob stays white on both the sage (on) and stone (off) tracks.
-    backgroundColor: '#ffffff',
-  },
+  rowLabel: { flex: 1, fontFamily: Fonts.sansMedium, fontSize: 14 },
   signOut: {
     borderRadius: Radius.chip,
     borderWidth: 1,
     paddingVertical: 13,
     alignItems: 'center',
   },
-  signOutText: {
-    fontFamily: Fonts.sansSemibold,
-    fontSize: 14,
-  },
+  deleteAccount: { alignSelf: 'center', paddingVertical: Spacing.two },
+  signOutText: { fontFamily: Fonts.sansSemibold, fontSize: 14 },
 });

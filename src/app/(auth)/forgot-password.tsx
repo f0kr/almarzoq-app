@@ -7,6 +7,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -14,8 +15,10 @@ import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { Fonts, Spacing } from '@/constants/theme';
 import { api } from '@/lib/api';
+import { t } from '@/lib/i18n';
 
 export default function ForgotPasswordScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
 
   const [email, setEmail] = useState('');
@@ -32,7 +35,7 @@ export default function ForgotPasswordScreen() {
       await api.forgotPassword(email.trim());
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
+      setError(err instanceof Error ? err.message : t.common.somethingWentWrong);
     } finally {
       setSubmitting(false);
     }
@@ -46,13 +49,14 @@ export default function ForgotPasswordScreen() {
             📬
           </ThemedText>
           <ThemedText type="subtitle" style={styles.centerText}>
-            Check your email
+            {t.auth.checkEmail}
           </ThemedText>
           <ThemedText themeColor="textSecondary" style={styles.centerText}>
-            If an account exists for {email.trim()}, we&apos;ve sent a link to reset your password.
+            {t.auth.resetSentA} {email.trim()}
+            {t.auth.resetSentB}
           </ThemedText>
           <View style={styles.successAction}>
-            <Button title="Back to sign in" onPress={() => router.back()} />
+            <Button title={t.auth.backToSignIn} onPress={() => router.back()} />
           </View>
         </View>
       </ThemedView>
@@ -64,11 +68,16 @@ export default function ForgotPasswordScreen() {
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            { paddingTop: insets.top + Spacing.six, paddingBottom: insets.bottom + Spacing.five },
+          ]}
+          keyboardShouldPersistTaps="handled">
           <View style={styles.intro}>
-            <ThemedText style={styles.heading}>Reset password</ThemedText>
+            <ThemedText style={styles.heading}>{t.auth.forgotTitle}</ThemedText>
             <ThemedText themeColor="textSecondary">
-              Enter your email and we&apos;ll send you a reset link.
+              {t.auth.forgotSubtitle}
             </ThemedText>
           </View>
 
@@ -79,7 +88,7 @@ export default function ForgotPasswordScreen() {
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
-              placeholder="Email"
+              placeholder={t.auth.email}
               editable={!submitting}
               onSubmitEditing={() => canSubmit && onSubmit()}
               returnKeyType="go"
@@ -92,7 +101,7 @@ export default function ForgotPasswordScreen() {
             )}
 
             <Button
-              title="Send reset link"
+              title={t.auth.sendResetLink}
               onPress={onSubmit}
               loading={submitting}
               disabled={!canSubmit}

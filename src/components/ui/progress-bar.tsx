@@ -1,8 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Fonts, Radius, Spacing } from '@/constants/theme';
+import { Fonts, Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { t } from '@/lib/i18n';
 
 export function ProgressBar({ value }: { value: number }) {
   const theme = useTheme();
@@ -16,7 +17,7 @@ export function ProgressBar({ value }: { value: number }) {
         <View style={[styles.fill, { width: `${clamped}%`, backgroundColor: fill }]} />
       </View>
       <ThemedText style={[styles.label, { color: complete ? theme.success : theme.textSecondary }]}>
-        {complete ? 'Completed' : `${clamped}% complete`}
+        {complete ? t.courseCard.completed : t.courseCard.percentComplete(clamped)}
       </ThemedText>
     </View>
   );

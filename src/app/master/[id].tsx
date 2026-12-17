@@ -1,20 +1,21 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Link, useLocalSearchParams, useRouter } from 'expo-router';
-import { openBrowserAsync } from 'expo-web-browser';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useLocalSearchParams, router } from 'expo-router';
+import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GradientAvatar } from '@/components/gradient-avatar';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { BackButton } from '@/components/ui/back-button';
 import { ErrorState, LoadingState } from '@/components/ui/states';
-import { Fonts, Gradients, Palette, Radius, Spacing } from '@/constants/theme';
-import { useAsync } from '@/hooks/use-async';
+import { Fonts, Gradients, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { api, type HomeCourse } from '@/lib/api';
-import { formatPrice } from '@/lib/format';
+import type { HomeCourse } from '@/lib/api';
+import { isFreePrice, priceLabel } from '@/lib/format';
+import { t } from '@/lib/i18n';
+import { useMaster } from '@/lib/queries';
 
 /** socialLinks are stored as "label|url" pairs. */
 function parseLink(raw: string): { label: string; url: string; icon: keyof typeof Ionicons.glyphMap } {
@@ -22,7 +23,7 @@ function parseLink(raw: string): { label: string; url: string; icon: keyof typeo
   const url = urlPart ?? labelPart;
   const lower = url.toLowerCase();
   let icon: keyof typeof Ionicons.glyphMap = 'link';
-  const label = labelPart || 'Website';
+  const label = labelPart || t.masterProfile.website;
   if (lower.includes('instagram')) icon = 'logo-instagram';
   else if (lower.includes('twitter') || lower.includes('x.com')) icon = 'logo-twitter';
   else if (lower.includes('youtube')) icon = 'logo-youtube';
@@ -34,11 +35,11 @@ function parseLink(raw: string): { label: string; url: string; icon: keyof typeo
 export default function MasterDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const theme = useTheme();
-  const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { data, loading, error, refetch } = useAsync(() => api.master(id), [id]);
+  const master = useMaster(id);
+  const { data, refetch } = master;
 
-  if (loading && !data) {
+  if (master.isPending) {
     return (
       <ThemedView style={styles.container}>
         <LoadingState />
@@ -46,10 +47,15 @@ export default function MasterDetailScreen() {
     );
   }
 
-  if (error || !data) {
+  if (!data) {
     return (
       <ThemedView style={styles.container}>
-        <ErrorState message={error ?? 'Master not found'} onRetry={refetch} />
+        <BackButton style={[styles.backBtn, { top: insets.top + Spacing.two }]} />
+        <ErrorState
+          error={master.error}
+          message={master.error?.message ?? t.masterProfile.notFound}
+          onRetry={() => refetch()}
+        />
       </ThemedView>
     );
   }
@@ -58,7 +64,15 @@ export default function MasterDetailScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={styles.content}
+        refreshControl={
+          <RefreshControl
+            refreshing={master.isRefetching}
+            onRefresh={() => refetch()}
+            tintColor={theme.tint}
+          />
+        }>
         <View style={styles.cover}>
           {data.coverUrl ? (
             <Image source={{ uri: data.coverUrl }} style={styles.coverImage} contentFit="cover" />
@@ -72,12 +86,7 @@ export default function MasterDetailScreen() {
           )}
           {/* Floating back button — the cover runs under the status bar, so the
               design gives this a fixed cream pill rather than a themed one. */}
-          <Pressable
-            onPress={() => router.back()}
-            accessibilityLabel="Go back"
-            style={[styles.backBtn, { top: insets.top + Spacing.two }]}>
-            <Ionicons name="chevron-back" size={17} color={Palette.ink} />
-          </Pressable>
+          <BackButton variant="frost" style={[styles.backBtn, { top: insets.top + Spacing.two }]} />
         </View>
 
         <View style={styles.body}>
@@ -90,18 +99,18 @@ export default function MasterDetailScreen() {
 
           <View style={styles.badges}>
             <Badge
-              label="Master"
+              label={t.masters.teacherBadge}
               background={theme.backgroundAlt}
               color={theme.textSecondary}
               border={theme.border}
             />
             <Badge
-              label={`${data.courseCount} ${data.courseCount === 1 ? 'course' : 'courses'}`}
+              label={t.masters.courseCount(data.courseCount)}
               background={theme.backgroundSelected}
               color={theme.tint}
             />
             <Badge
-              label={`${data.studentCount} ${data.studentCount === 1 ? 'student' : 'students'}`}
+              label={t.masters.studentCount(data.studentCount)}
               background={theme.successSurface}
               color={theme.success}
             />
@@ -109,7 +118,7 @@ export default function MasterDetailScreen() {
 
           <ThemedText style={styles.name}>{data.name}</ThemedText>
           <ThemedText style={[styles.spec, { color: theme.textSecondary }]}>
-            {data.title ?? 'Title coming soon'}
+            {data.title ?? t.masters.titleSoon}
           </ThemedText>
 
           {data.socialLinks.length > 0 && (
@@ -119,7 +128,7 @@ export default function MasterDetailScreen() {
                 return (
                   <Pressable
                     key={raw}
-                    onPress={() => openBrowserAsync(url)}
+                    onPress={() => Linking.openURL(url)}
                     style={({ pressed }) => [
                       styles.socialPill,
                       { backgroundColor: theme.backgroundElement, borderColor: theme.border },
@@ -135,28 +144,26 @@ export default function MasterDetailScreen() {
             </View>
           )}
 
-          {data.bio && (
-            <>
-              <ThemedText type="sectionTitle" style={styles.sectionTitle}>
-                About
-              </ThemedText>
-              <ThemedText style={[styles.bio, { color: theme.textSecondary }]}>
-                {data.bio}
-              </ThemedText>
-            </>
-          )}
+          <ThemedText type="sectionTitle" style={styles.sectionTitle}>
+            {t.masterProfile.about}
+          </ThemedText>
+          <ThemedText style={[styles.bio, { color: theme.textSecondary }]}>
+            {data.bio || t.masterProfile.noBio}
+          </ThemedText>
 
-          {data.courses.length > 0 && (
-            <>
-              <ThemedText type="sectionTitle" style={styles.sectionTitle}>
-                Courses by {firstName}
-              </ThemedText>
-              <View style={styles.grid}>
-                {data.courses.map((course) => (
-                  <CourseTile key={course.id} course={course} />
-                ))}
-              </View>
-            </>
+          <ThemedText type="sectionTitle" style={styles.sectionTitle}>
+            {t.masterProfile.coursesBy(firstName)}
+          </ThemedText>
+          {data.courses.length > 0 ? (
+            <View style={styles.grid}>
+              {data.courses.map((course) => (
+                <CourseTile key={course.id} course={course} />
+              ))}
+            </View>
+          ) : (
+            <ThemedText style={[styles.bio, { color: theme.textSecondary }]}>
+              {t.masterProfile.noCourses}
+            </ThemedText>
           )}
         </View>
       </ScrollView>
@@ -190,30 +197,28 @@ function Badge({
 /** Compact two-up course tile — the design's master-profile grid item. */
 function CourseTile({ course }: { course: HomeCourse }) {
   const theme = useTheme();
-  const isFree = course.price === 0;
+  const isFree = isFreePrice(course.price);
 
   return (
-    <Link href={`/course/${course.id}`} asChild>
-      <Pressable
-        style={({ pressed }) => [
-          styles.tile,
-          { backgroundColor: theme.backgroundElement, borderColor: theme.border },
-          pressed && { borderColor: theme.borderStrong },
-        ]}>
-        {course.imageUrl ? (
-          <Image source={{ uri: course.imageUrl }} style={styles.tileImage} contentFit="cover" />
-        ) : (
-          <View style={[styles.tileImage, { backgroundColor: theme.backgroundSelected }]} />
-        )}
-        <ThemedText style={styles.tileTitle} numberOfLines={2}>
-          {course.title}
-        </ThemedText>
-        <ThemedText
-          style={[styles.tilePrice, { color: isFree ? theme.success : theme.text }]}>
-          {isFree ? 'Free' : formatPrice(course.price ?? 0)}
-        </ThemedText>
-      </Pressable>
-    </Link>
+    <Pressable onPress={() => router.push(`/course/${course.id}`)}
+      style={({ pressed }) => [
+        styles.tile,
+        { backgroundColor: theme.backgroundElement, borderColor: theme.border },
+        pressed && { borderColor: theme.borderStrong },
+      ]}>
+      {course.imageUrl ? (
+        <Image source={{ uri: course.imageUrl }} style={styles.tileImage} contentFit="cover" />
+      ) : (
+        <View style={[styles.tileImage, { backgroundColor: theme.backgroundSelected }]} />
+      )}
+      <ThemedText style={styles.tileTitle} numberOfLines={2}>
+        {course.title}
+      </ThemedText>
+      <ThemedText
+        style={[styles.tilePrice, { color: isFree ? theme.success : theme.text }]}>
+        {priceLabel(course.price)}
+      </ThemedText>
+    </Pressable>
   );
 }
 
@@ -230,13 +235,8 @@ const styles = StyleSheet.create({
   },
   backBtn: {
     position: 'absolute',
-    left: Spacing.three,
-    width: 38,
-    height: 38,
-    borderRadius: Radius.chip,
-    backgroundColor: 'rgba(252,250,247,0.92)',
-    alignItems: 'center',
-    justifyContent: 'center',
+    start: Spacing.three,
+    zIndex: 1,
   },
   body: {
     paddingHorizontal: 20,

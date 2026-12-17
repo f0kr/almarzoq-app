@@ -11,13 +11,14 @@ import { Spacing } from '@/constants/theme';
 import { useGoogleSignIn } from '@/hooks/use-google-sign-in';
 import { useTheme } from '@/hooks/use-theme';
 import { ApiError } from '@/lib/api';
+import { t } from '@/lib/i18n';
 import { useSession } from '@/lib/session';
 
 /**
  * "Continue with Google" — native account picker. On success the auth gate
  * swaps to the app automatically. Disabled with a note until configured.
  */
-export function GoogleAuthButton({ label = 'Continue with Google' }: { label?: string }) {
+export function GoogleAuthButton({ label = t.auth.continueGoogle }: { label?: string }) {
   const theme = useTheme();
   const { available, signIn } = useGoogleSignIn();
   const { signInWithGoogle } = useSession();
@@ -27,7 +28,7 @@ export function GoogleAuthButton({ label = 'Continue with Google' }: { label?: s
   const onPress = async () => {
     setError(null);
     if (!available) {
-      setError('Google sign-in isn’t configured yet.');
+      setError(t.auth.googleNotConfigured);
       return;
     }
     setBusy(true);
@@ -45,21 +46,17 @@ export function GoogleAuthButton({ label = 'Continue with Google' }: { label?: s
         if (err.code === statusCodes.SIGN_IN_CANCELLED) return;
         if (err.code === statusCodes.IN_PROGRESS) return;
         if (err.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
-          setError('Google Play Services not available');
+          setError(t.auth.googleNoPlayServices);
           return;
         }
         // DEVELOPER_ERROR means Google rejected the client config itself —
         // almost always a SHA-1 that doesn't match the signing key, or a
         // webClientId from a different Cloud project than the Android client.
         // Surface the raw code in dev so it's diagnosable without a native log.
-        setError(
-          __DEV__
-            ? `Google sign-in failed (${err.code})`
-            : 'Google sign-in failed (check client config)'
-        );
+        setError(__DEV__ ? `${t.auth.googleFailed} (${err.code})` : t.auth.googleFailed);
         return;
       }
-      setError(err instanceof ApiError ? err.message : 'Google sign-in failed');
+      setError(err instanceof ApiError ? err.message : t.auth.googleFailed);
     }
   };
 

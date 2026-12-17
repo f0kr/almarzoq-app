@@ -7,6 +7,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { GoogleAuthButton } from '@/components/google-auth-button';
 import { ThemedText } from '@/components/themed-text';
@@ -15,12 +16,17 @@ import { Wordmark } from '@/components/wordmark';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { Fonts, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
+import { t } from '@/lib/i18n';
+import { openPrivacy } from '@/lib/open-journal';
 
 export default function SignUpScreen() {
+  const insets = useSafeAreaInsets();
   const router = useRouter();
   const theme = useTheme();
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -42,7 +48,7 @@ export default function SignUpScreen() {
       const res = await api.signUp(name.trim(), email.trim(), password);
       setSubmittedEmail(res.email);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to create account');
+      setError(err instanceof Error ? err.message : t.auth.unableToSignUp);
     } finally {
       setSubmitting(false);
     }
@@ -56,13 +62,14 @@ export default function SignUpScreen() {
             ✉️
           </ThemedText>
           <ThemedText type="subtitle" style={styles.centerText}>
-            Verify your email
+            {t.auth.checkEmail}
           </ThemedText>
           <ThemedText themeColor="textSecondary" style={styles.centerText}>
-            We sent a verification link to {submittedEmail}. Confirm it, then sign in.
+            {t.auth.sentConfirmationA} {submittedEmail}
+            {t.auth.sentConfirmationB}
           </ThemedText>
           <View style={styles.successAction}>
-            <Button title="Back to sign in" onPress={() => router.back()} />
+            <Button title={t.auth.backToSignIn} onPress={() => router.back()} />
           </View>
         </View>
       </ThemedView>
@@ -74,11 +81,16 @@ export default function SignUpScreen() {
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[
+            styles.content,
+            { paddingTop: insets.top + Spacing.six, paddingBottom: insets.bottom + Spacing.five },
+          ]}
+          keyboardShouldPersistTaps="handled">
           <View style={styles.brand}>
-            <Wordmark tagline="The art academy, in your pocket." />
+            <Wordmark tagline={t.common.tagline} />
           </View>
-          <ThemedText style={styles.heading}>Create your account</ThemedText>
+          <ThemedText style={styles.heading}>{t.auth.createAccountTitle}</ThemedText>
 
           <View style={styles.form}>
             <TextField
@@ -86,7 +98,7 @@ export default function SignUpScreen() {
               onChangeText={setName}
               autoCapitalize="words"
               autoComplete="name"
-              placeholder="Full name"
+              placeholder={t.auth.fullName}
               editable={!submitting}
             />
             <TextField
@@ -95,7 +107,7 @@ export default function SignUpScreen() {
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
-              placeholder="Email"
+              placeholder={t.auth.email}
               editable={!submitting}
             />
             <TextField
@@ -103,7 +115,7 @@ export default function SignUpScreen() {
               onChangeText={setPassword}
               secureTextEntry
               autoComplete="new-password"
-              placeholder="Password"
+              placeholder={t.auth.passwordHint}
               editable={!submitting}
               onSubmitEditing={() => canSubmit && onSubmit()}
               returnKeyType="go"
@@ -116,7 +128,7 @@ export default function SignUpScreen() {
             )}
 
             <Button
-              title="Create account"
+              title={t.auth.createAccount}
               onPress={onSubmit}
               loading={submitting}
               disabled={!canSubmit}
@@ -124,11 +136,23 @@ export default function SignUpScreen() {
 
             <View style={styles.divider}>
               <View style={[styles.line, { backgroundColor: theme.border }]} />
-              <ThemedText style={[styles.dividerLabel, { color: theme.textMuted }]}>or</ThemedText>
+              <ThemedText style={[styles.dividerLabel, { color: theme.textMuted }]}>{t.auth.or}</ThemedText>
               <View style={[styles.line, { backgroundColor: theme.border }]} />
             </View>
 
             <GoogleAuthButton />
+
+            <ThemedText type="small" themeColor="textMuted" style={styles.legal}>
+              {t.legal.agreeSignUp}{' '}
+              <ThemedText
+                type="small"
+                onPress={() => openPrivacy(scheme)}
+                accessibilityRole="link"
+                style={{ color: theme.tint }}>
+                {t.legal.privacyPolicy}
+              </ThemedText>
+              .
+            </ThemedText>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -137,6 +161,7 @@ export default function SignUpScreen() {
 }
 
 const styles = StyleSheet.create({
+  legal: { textAlign: 'center' },
   container: {
     flex: 1,
   },

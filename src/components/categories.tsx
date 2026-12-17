@@ -4,6 +4,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { Category } from '@/lib/api';
+import { t } from '@/lib/i18n';
 
 type CategoriesProps = {
   items: Category[];
@@ -25,7 +26,7 @@ export function Categories({ items, activeId, onSelect }: CategoriesProps) {
       contentContainerStyle={styles.row}
       keyboardShouldPersistTaps="handled">
       <CategoryItem
-        label="All"
+        label={t.discover.allCategories}
         isActive={activeId === null}
         onPress={() => onSelect(null)}
       />

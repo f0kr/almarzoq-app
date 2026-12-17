@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { StyleSheet, View, type TextInputProps } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
+import { ThemedTextInput } from '@/components/ui/themed-text-input';
 import { Fonts, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -25,14 +26,12 @@ export function TextField({ label, style, placeholder, ...rest }: TextFieldProps
           {label}
         </ThemedText>
       )}
-      <TextInput
+      <ThemedTextInput
         placeholder={placeholder}
-        placeholderTextColor={theme.textMuted}
         accessibilityLabel={label ?? placeholder}
         style={[
           styles.input,
           {
-            color: theme.text,
             backgroundColor: theme.backgroundElement,
             borderColor: focused ? theme.tint : theme.border,
           },

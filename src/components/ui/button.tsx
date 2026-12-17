@@ -6,10 +6,10 @@ import {
   type PressableProps,
 } from 'react-native';
 
-import { Fonts, Radius, Spacing } from '@/constants/theme';
+import { Fonts, Radius, scaleFontStyle, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 type ButtonProps = Omit<PressableProps, 'style'> & {
   title: string;
@@ -30,15 +30,18 @@ export function Button({
   const bg =
     variant === 'primary'
       ? theme.tint
-      : variant === 'secondary'
+      : variant === 'danger'
+        ? theme.danger
+        : variant === 'secondary'
         ? theme.backgroundElement
         : 'transparent';
   // On dark, `tint` is the lightened clay, so a filled button needs dark text.
-  const fg = variant === 'primary' ? theme.onTint : theme.text;
+  const fg = variant === 'primary' || variant === 'danger' ? theme.onTint : theme.text;
 
   return (
     <Pressable
       accessibilityRole="button"
+      {...rest}
       disabled={isDisabled}
       style={({ pressed }) => [
         styles.base,
@@ -47,12 +50,11 @@ export function Button({
         variant === 'ghost' && styles.ghost,
         pressed && styles.pressed,
         isDisabled && styles.disabled,
-      ]}
-      {...rest}>
+      ]}>
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
-        <Text style={[styles.label, { color: fg }]}>{title}</Text>
+        <Text style={scaleFontStyle([styles.label, { color: fg }])}>{title}</Text>
       )}
     </Pressable>
   );

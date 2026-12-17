@@ -5,6 +5,7 @@
  * auth path the backend's lib/auth.ts reads) and unwraps JSON / errors.
  */
 import { Env } from '@/constants/env';
+import { locale, t } from '@/lib/i18n';
 import { getToken } from '@/lib/token-store';
 
 export class ApiError extends Error {
@@ -26,18 +27,46 @@ type RequestOptions = {
   signal?: AbortSignal;
 };
 
+/**
+ * Called once whenever an authenticated request comes back 401: the stored
+ * token has expired or been revoked. The session registers this to sign out.
+ */
+let onUnauthorized: (() => void) | null = null;
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
+
+const REQUEST_TIMEOUT_MS = 20_000;
+
+export function isNetworkError(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 0;
+}
+
 export async function apiFetch<T>(
   path: string,
   { method = 'GET', body, auth = true, signal }: RequestOptions = {},
 ): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  // Accept-Language makes the backend answer with errors in the app's language
+  // (its getI18n() falls back to this header when there's no locale cookie).
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'Accept-Language': locale,
+  };
 
   if (body !== undefined) headers['Content-Type'] = 'application/json';
 
+  let token: string | null = null;
   if (auth) {
-    const token = await getToken();
+    token = await getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
   }
+
+  // A request on a dead connection can hang for minutes; give up after 20s
+  // and report it as a connection problem instead of spinning forever.
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), REQUEST_TIMEOUT_MS);
+  const onAbort = () => timeout.abort();
+  signal?.addEventListener('abort', onAbort);
 
   let res: Response;
   try {
@@ -45,22 +74,26 @@ export async function apiFetch<T>(
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal,
+      signal: timeout.signal,
     });
-  } catch (err) {
-    throw new ApiError(
-      `Network request failed. Is the backend reachable at ${Env.apiUrl}?`,
-      0,
-    );
+  } catch {
+    if (signal?.aborted) throw new ApiError('Aborted', 0, 'ABORTED');
+    if (__DEV__) console.warn(`[api] network error for ${Env.apiUrl}${path}`);
+    throw new ApiError(t.common.networkError, 0, 'NETWORK');
+  }
+
+  finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
   }
 
   const isJson = res.headers.get('content-type')?.includes('application/json');
   const payload = isJson ? await res.json().catch(() => null) : null;
 
   if (!res.ok) {
+    if (res.status === 401 && token) onUnauthorized?.();
     const message =
-      (payload && (payload.error || payload.message)) ||
-      `Request failed (${res.status})`;
+      (payload && (payload.error || payload.message)) || t.common.requestFailed(res.status);
     throw new ApiError(message, res.status, payload?.code);
   }
 
@@ -77,6 +110,23 @@ export type SessionUser = {
   name: string | null;
   role: Role;
   imageUrl?: string | null;
+  /** Profile fields; only present once the backend's /me returns them. */
+  phone?: string | null;
+  bio?: string | null;
+  dateOfBirth?: string | null;
+  gender?: Gender | null;
+  /** False for Google-only accounts (no password set yet), when known. */
+  hasPassword?: boolean;
+};
+
+export type Gender = 'MALE' | 'FEMALE' | 'UNSPECIFIED';
+
+export type ProfileUpdate = {
+  name?: string;
+  phone?: string | null;
+  bio?: string | null;
+  dateOfBirth?: string | null;
+  gender?: Gender | null;
 };
 
 export type SignInResponse = { token: string; user: SessionUser };
@@ -150,7 +200,19 @@ export type CourseChapter = {
   title: string;
   isFree: boolean;
   isLocked: boolean;
+  /** Sent by the course route on newer backends. */
+  isCompleted?: boolean;
+  /** The section (lecture) this chapter belongs to; null = no section. */
+  lectureId?: string | null;
 };
+
+/** A course section, as the web course page groups its chapters. */
+export type CourseLecture = { id: string; title: string };
+
+export type ChapterAttachment = { id: string; name: string; url: string };
+
+/** The class group (Telegram / WhatsApp) the student was added to. */
+export type ClassGroup = { id: string; name: string; url: string };
 
 export type CourseMaster = {
   id: string;
@@ -184,6 +246,9 @@ export type ChapterPlayback = {
   chapterCount: number;
   nextChapterId: string | null;
   chapters: PlayerChapter[];
+  /** Newer backends only. */
+  attachments?: ChapterAttachment[];
+  group?: ClassGroup | null;
 };
 
 export type CourseDetail = {
@@ -195,11 +260,13 @@ export type CourseDetail = {
   price: number | null;
   isFree: boolean;
   hasAccess: boolean;
-  /** Where paid enrollment sends the student (Telegram contact for now). */
-  enrollContactUrl: string;
+  /** Ignored: the app always uses ENROLL_CONTACT, the same link as the web. */
+  enrollContactUrl?: string;
   duration: string | null;
   masters: CourseMaster[];
   chapters: CourseChapter[];
+  /** Newer backends only; absent or empty means a flat chapter list. */
+  lectures?: CourseLecture[];
   chapterCount: number;
 };
 
@@ -276,6 +343,19 @@ export const api = {
     apiFetch<ChapterPlayback>(
       `/api/mobile/courses/${courseId}/chapters/${chapterId}`,
     ),
+
+  updateProfile: (body: ProfileUpdate) =>
+    apiFetch<SessionUser>('/api/profile', {
+      method: 'PATCH',
+      body,
+    }),
+
+  changePassword: (body: { currentPassword?: string; newPassword: string }) =>
+    apiFetch<{ success?: boolean }>('/api/profile/password', { method: 'PATCH', body }),
+
+  /** Permanent. Password accounts must send their password; Google-only accounts don't. */
+  deleteAccount: (body: { password?: string; confirm: true }) =>
+    apiFetch<{ success?: boolean }>('/api/account', { method: 'DELETE', body }),
 
   setChapterProgress: (courseId: string, chapterId: string, isCompleted: boolean) =>
     apiFetch<{ isCompleted: boolean }>(

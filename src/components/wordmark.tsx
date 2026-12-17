@@ -1,27 +1,35 @@
 import { StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Fonts, Spacing } from '@/constants/theme';
+import { Fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { isArabic } from '@/lib/i18n';
 
 /**
- * The "Almrzoq" brand wordmark — Playfair Display, with the "mrzoq" stem set
- * in italic clay. Note the spelling: the design mock reads "Almarzoq", but the
- * real brand drops the first "a" (cf. almrzoq.academy, t.me/AlmrzoqAcademy).
+ * The brand wordmark, the full name as on the web: "Al·mrzoq Academy" in
+ * Playfair (stem italic, clay), or "أكاديمية ال·مرزوق" in Alexandria for
+ * Arabic. Note the spelling: the real brand drops the first "a" of
+ * "Almarzoq" (cf. almrzoq.academy).
  *
  * `size` 34 is the auth lockup; 21 is the in-app bar.
  */
 export function Wordmark({ tagline, size = 34 }: { tagline?: string; size?: number }) {
   const theme = useTheme();
+  const [before, prefix, stem, after] = isArabic
+    ? ['أكاديمية ', 'ال', 'مرزوق', '']
+    : ['', 'Al', 'mrzoq', ' Academy'];
 
   return (
     <View style={styles.wrap}>
-      <ThemedText style={{ fontFamily: Fonts.display, fontSize: size, lineHeight: size * 1.16 }}>
-        Al
-        <ThemedText
-          style={{ fontFamily: Fonts.displayItalic, fontSize: size, color: theme.tint }}>
-          mrzoq
+      <ThemedText
+        accessibilityRole="header"
+        style={{ fontFamily: Fonts.display, fontSize: size, lineHeight: size * 1.3 }}>
+        {before}
+        {prefix}
+        <ThemedText style={{ fontFamily: Fonts.displayItalic, fontSize: size, color: theme.tint }}>
+          {stem}
         </ThemedText>
+        {after}
       </ThemedText>
       {tagline && (
         <ThemedText themeColor="textSecondary" style={styles.tagline}>

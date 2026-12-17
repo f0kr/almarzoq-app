@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 
 import { useTheme } from '@/hooks/use-theme';
+import { t } from '@/lib/i18n';
 
 export default function AuthLayout() {
   const theme = useTheme();
@@ -9,6 +10,7 @@ export default function AuthLayout() {
     <Stack
       screenOptions={{
         headerShadowVisible: false,
+        headerBackTitle: t.common.back,
         headerTintColor: theme.tint,
         headerStyle: { backgroundColor: theme.background },
         contentStyle: { backgroundColor: theme.background },
