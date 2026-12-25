@@ -105,6 +105,12 @@ Almrzoq Academy was founded in 2024 by the artist Hasanin Al-Mrzoq.
 The first release of the Almrzoq Academy app.
 ```
 
+## Graphics
+
+- Icon: `docs/store/icon-512.png`
+- Banner (feature graphic), Arabic: `docs/store/banner-ar.png`
+- Banner (feature graphic), English: `docs/store/banner-en.png`
+
 ## Other fields
 
 | Field | Value |
@@ -133,6 +139,5 @@ in the app. The app has no purchases.
 
 ## Still needed
 
-- Icon 512×512 and banner 1024×500
 - At least 2 phone screenshots, taken from a build without prices or the Instagram button
 - Data safety, content rating and target audience answers
