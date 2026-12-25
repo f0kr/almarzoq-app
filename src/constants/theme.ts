@@ -36,6 +36,9 @@ export const Palette = {
   sage: '#839c49',
   sagePale: '#f2f5ea',
   sageDeep: '#3f4a20',
+  /** Quieter, darker sage and clay for the player's buttons. */
+  sageMuted: '#66783a',
+  clayDeep: '#7f4f39',
 } as const;
 
 /**
@@ -83,6 +86,9 @@ export const Colors = {
     onTint: Palette.white,
     success: Palette.sage,
     successSurface: Palette.sagePale,
+    /** Player buttons: "Completed" and "Next lesson". */
+    playerDone: Palette.sageMuted,
+    playerNext: Palette.clayDeep,
     /** Form + auth errors. The handoff has no error state; this is ours. */
     danger: '#c0392b',
     toastBackground: Palette.ink,
@@ -103,6 +109,8 @@ export const Colors = {
     onTint: '#241a14',
     success: '#a6c065',
     successSurface: '#222a17',
+    playerDone: '#8a9f57',
+    playerNext: '#b8805f',
     danger: '#e8897c',
     toastBackground: '#f4ede5',
     toastText: '#1a1714',

@@ -208,12 +208,13 @@ export default function PlayerScreen() {
               <Pressable
                 onPress={() => setCompleted(!data.isCompleted, { announce: true })}
                 disabled={progress.isPending}
+                hitSlop={{ top: 6, bottom: 6 }}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: data.isCompleted, busy: progress.isPending }}
                 style={({ pressed }) => [
                   styles.actionBtn,
                   data.isCompleted
-                    ? { backgroundColor: theme.success, borderColor: theme.success }
+                    ? { backgroundColor: theme.playerDone, borderColor: theme.playerDone }
                     : { backgroundColor: theme.backgroundElement, borderColor: theme.borderStrong },
                   pressed && styles.pressed,
                 ]}>
@@ -229,17 +230,18 @@ export default function PlayerScreen() {
               {next && !next.isLocked && (
                 <Pressable
                   onPress={() => openChapter(next)}
+                  hitSlop={{ top: 6, bottom: 6 }}
                   accessibilityRole="button"
                   style={({ pressed }) => [
                     styles.actionBtn,
                     styles.nextBtn,
-                    { backgroundColor: theme.tint, borderColor: theme.tint },
+                    { backgroundColor: theme.playerNext, borderColor: theme.playerNext },
                     pressed && styles.pressed,
                   ]}>
                   <ThemedText style={[styles.actionLabel, { color: theme.onTint }]}>
                     {t.player.nextLesson}
                   </ThemedText>
-                  <DirectionalIcon name="arrow-forward" size={15} color={theme.onTint} />
+                  <DirectionalIcon name="arrow-forward" size={13} color={theme.onTint} />
                 </Pressable>
               )}
             </View>
@@ -433,17 +435,18 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: Spacing.four, paddingTop: Spacing.four },
   chapterTitle: { fontSize: 21, marginBottom: 5 },
   meta: { marginBottom: Spacing.three },
-  actions: { flexDirection: 'row', gap: Spacing.two, marginBottom: Spacing.three },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginBottom: Spacing.three },
+  // Sized to the label, not the row: they sit under the title, not over it.
   actionBtn: {
-    flex: 1,
     borderRadius: Radius.chip,
     borderWidth: 1,
-    paddingVertical: 13,
+    paddingVertical: 7,
+    paddingHorizontal: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
   nextBtn: { flexDirection: 'row', gap: 6 },
-  actionLabel: { fontFamily: Fonts.sansSemibold, fontSize: 14 },
+  actionLabel: { fontFamily: Fonts.sansSemibold, fontSize: 13 },
   track: { height: 7, borderRadius: Radius.chip, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: Radius.chip },
   progressLabel: { marginTop: 7, marginBottom: Spacing.four },
