@@ -99,6 +99,7 @@ export const ar: Dictionary = {
     masters: 'الأساتذة',
     discover: 'استكشف',
     learning: 'تعلّمي',
+    journal: 'المجلة',
   },
 
   welcome: {

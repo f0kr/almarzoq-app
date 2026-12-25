@@ -79,6 +79,7 @@ export const en = {
     masters: 'Masters',
     discover: 'Discover',
     learning: 'My Learning',
+    journal: 'Journal',
   },
 
   welcome: {
