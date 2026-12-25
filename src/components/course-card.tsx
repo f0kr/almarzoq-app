@@ -39,6 +39,7 @@ export function CourseCard({
     : t.courseCard.unknownMaster;
   const showProgress = progress !== null && progress !== undefined;
   const isFree = isFreePrice(price);
+  const paidLabel = isFree ? null : priceLabel(price);
 
   return (
     <Pressable
@@ -109,8 +110,11 @@ export function CourseCard({
                       {t.common.free}
                     </ThemedText>
                   </View>
+                ) : paidLabel ? (
+                  <ThemedText style={styles.price}>{paidLabel}</ThemedText>
                 ) : (
-                  <ThemedText style={styles.price}>{priceLabel(price)}</ThemedText>
+                  // Keeps "View course" at the end of the row.
+                  <View />
                 )}
                 <ThemedText type="smallBold" style={{ color: theme.tint }}>
                   {`${isFree ? t.courseCard.startNow : t.courseCard.viewCourse} ${t.common.arrow}`}

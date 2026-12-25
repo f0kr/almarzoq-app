@@ -14,6 +14,7 @@ import { DirectionalIcon } from '@/components/ui/directional-icon';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { Toast } from '@/components/ui/toast';
 import { ENROLL_CONTACT } from '@/constants/links';
+import { SHOWS_PURCHASE_INFO } from '@/constants/store-policy';
 import { Fonts, Overlay, Palette, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useToast } from '@/hooks/use-toast';
@@ -310,7 +311,7 @@ export default function CourseDetailScreen() {
                     nextLabel={doneCount > 0 && !allDone ? t.course.continueHere : t.course.startHere}
                     onPress={() =>
                       chapter.isLocked
-                        ? toast.show(t.course.enrollToUnlock)
+                        ? toast.show(SHOWS_PURCHASE_INFO ? t.course.enrollToUnlock : t.course.enrolledOnly)
                         : openChapter(chapter.id)
                     }
                   />
@@ -321,7 +322,8 @@ export default function CourseDetailScreen() {
         </View>
       </ScrollView>
 
-      {/* Bottom action bar: price + contact, or one full-width play button */}
+      {/* Bottom action bar: price + contact (or a plain note where the store
+          forbids that), or one full-width play button */}
       <View
         style={[
           styles.bottomBar,
@@ -331,41 +333,55 @@ export default function CourseDetailScreen() {
             paddingBottom: insets.bottom + Spacing.three,
           },
         ]}>
-        {!hasAccess && (
-          <View style={styles.priceBlock}>
-            <ThemedText style={styles.priceBig}>{priceLabel(data.price)}</ThemedText>
-            <ThemedText style={[styles.priceSub, { color: theme.textSecondary }]}>
-              {data.isFree ? t.course.noPayment : t.course.oneTime}
-            </ThemedText>
-          </View>
-        )}
-        <Pressable
-          accessibilityRole={hasAccess ? 'button' : 'link'}
-          accessibilityLabel={ctaHint ? `${ctaLabel}. ${ctaHint}` : ctaLabel}
-          accessibilityHint={hasAccess ? undefined : t.course.contactNote}
-          onPress={onCta}
-          style={({ pressed }) => [
-            styles.cta,
-            hasAccess && styles.ctaFull,
-            { backgroundColor: theme.tint },
-            pressed && styles.pressed,
-          ]}>
-          <Ionicons
-            name={hasAccess ? 'play' : 'logo-instagram'}
-            size={16}
-            color={theme.onTint}
-          />
-          <View style={styles.ctaStack}>
-            <ThemedText style={[styles.ctaText, { color: theme.onTint }]} numberOfLines={1}>
-              {ctaLabel}
-            </ThemedText>
-            {ctaHint && (
-              <ThemedText style={[styles.ctaHint, { color: theme.onTint }]} numberOfLines={1}>
-                {ctaHint}
+        {!hasAccess && !SHOWS_PURCHASE_INFO ? (
+          <View style={styles.notSold}>
+            <Ionicons name="lock-closed-outline" size={18} color={theme.textSecondary} />
+            <View style={styles.statusText}>
+              <ThemedText style={styles.statusTitle}>{t.course.notSoldInApp}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {t.course.alreadyEnrolled}
               </ThemedText>
-            )}
+            </View>
           </View>
-        </Pressable>
+        ) : (
+          <>
+            {!hasAccess && (
+              <View style={styles.priceBlock}>
+                <ThemedText style={styles.priceBig}>{priceLabel(data.price)}</ThemedText>
+                <ThemedText style={[styles.priceSub, { color: theme.textSecondary }]}>
+                  {data.isFree ? t.course.noPayment : t.course.oneTime}
+                </ThemedText>
+              </View>
+            )}
+            <Pressable
+              accessibilityRole={hasAccess ? 'button' : 'link'}
+              accessibilityLabel={ctaHint ? `${ctaLabel}. ${ctaHint}` : ctaLabel}
+              accessibilityHint={hasAccess ? undefined : t.course.contactNote}
+              onPress={onCta}
+              style={({ pressed }) => [
+                styles.cta,
+                hasAccess && styles.ctaFull,
+                { backgroundColor: theme.tint },
+                pressed && styles.pressed,
+              ]}>
+              <Ionicons
+                name={hasAccess ? 'play' : 'logo-instagram'}
+                size={16}
+                color={theme.onTint}
+              />
+              <View style={styles.ctaStack}>
+                <ThemedText style={[styles.ctaText, { color: theme.onTint }]} numberOfLines={1}>
+                  {ctaLabel}
+                </ThemedText>
+                {ctaHint && (
+                  <ThemedText style={[styles.ctaHint, { color: theme.onTint }]} numberOfLines={1}>
+                    {ctaHint}
+                  </ThemedText>
+                )}
+              </View>
+            </Pressable>
+          </>
+        )}
       </View>
 
       <Toast message={toast.message} bottomOffset={insets.bottom + 96} />
@@ -602,6 +618,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.four,
     paddingTop: Spacing.three,
     borderTopWidth: 1,
+  },
+  notSold: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
   },
   priceBlock: { flexShrink: 0 },
   priceBig: { fontFamily: Fonts.sansBold, fontSize: 20, lineHeight: 26 },
