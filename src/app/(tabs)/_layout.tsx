@@ -4,8 +4,10 @@ import { Platform, StyleSheet, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Fonts, Radius, scaleFontStyle } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { t } from '@/lib/i18n';
+import { openJournal } from '@/lib/open-journal';
 
 // Open on Discover (the courses tab), even though Masters sits first in the bar.
 export const unstable_settings = { initialRouteName: 'index' };
@@ -17,6 +19,7 @@ export const unstable_settings = { initialRouteName: 'index' };
  */
 export default function TabsLayout() {
   const theme = useTheme();
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const showPill = Platform.OS === 'android';
   // Android draws edge to edge, so the bar must sit above the system
   // navigation (gesture bar or the home/back buttons), not under it.
@@ -70,6 +73,23 @@ export default function TabsLayout() {
           title: t.tabs.learning,
           tabBarIcon: ({ color, focused }) => (
             <TabIcon name="book-outline" color={color} active={focused && showPill} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="journal"
+        listeners={{
+          // Opens the website over the current tab, which stays selected.
+          tabPress: (event) => {
+            event.preventDefault();
+            openJournal(scheme);
+          },
+        }}
+        options={{
+          title: t.tabs.journal,
+          tabBarAccessibilityLabel: `${t.tabs.journal}, ${t.journal.opensInBrowser}`,
+          tabBarIcon: ({ color }) => (
+            <TabIcon name="newspaper-outline" color={color} active={false} />
           ),
         }}
       />

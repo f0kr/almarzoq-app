@@ -36,6 +36,9 @@ export const Palette = {
   sage: '#839c49',
   sagePale: '#f2f5ea',
   sageDeep: '#3f4a20',
+  /** Quieter, darker sage and clay for the player's buttons. */
+  sageMuted: '#66783a',
+  clayDeep: '#7f4f39',
 } as const;
 
 /**
@@ -66,6 +69,8 @@ export const Gradients = {
 export const Colors = {
   light: {
     background: Palette.cream,
+    /** `background` at zero alpha, for fading artwork into the page. */
+    backgroundClear: 'rgba(252,250,247,0)',
     /** Card / sheet surface. The design uses pure white on cream. */
     backgroundElement: Palette.white,
     /** Recessed chips: chapter number bubbles, the "Master" badge. */
@@ -83,6 +88,9 @@ export const Colors = {
     onTint: Palette.white,
     success: Palette.sage,
     successSurface: Palette.sagePale,
+    /** Player buttons: "Completed" and "Next lesson". */
+    playerDone: Palette.sageMuted,
+    playerNext: Palette.clayDeep,
     /** Form + auth errors. The handoff has no error state; this is ours. */
     danger: '#c0392b',
     toastBackground: Palette.ink,
@@ -90,6 +98,7 @@ export const Colors = {
   },
   dark: {
     background: '#1a1714',
+    backgroundClear: 'rgba(26,23,20,0)',
     backgroundElement: '#231f1a',
     backgroundAlt: '#2b2620',
     backgroundSelected: '#2f2119',
@@ -103,6 +112,8 @@ export const Colors = {
     onTint: '#241a14',
     success: '#a6c065',
     successSurface: '#222a17',
+    playerDone: '#8a9f57',
+    playerNext: '#b8805f',
     danger: '#e8897c',
     toastBackground: '#f4ede5',
     toastText: '#1a1714',

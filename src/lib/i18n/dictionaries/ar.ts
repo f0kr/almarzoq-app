@@ -32,7 +32,7 @@ const courses = (n: number) =>
 export const ar: Dictionary = {
   common: {
     appName: 'أكاديمية المرزوق',
-    tagline: 'أكاديمية الفن، في جيبك.',
+    tagline: 'أكاديمية الفن تحت متناول يديك',
     pressBackAgain: 'اضغط رجوع مرة أخرى للخروج',
     somethingWentWrong: 'حدث خطأ ما',
     tryAgain: 'حاول مرة أخرى',
@@ -99,10 +99,10 @@ export const ar: Dictionary = {
     masters: 'الأساتذة',
     discover: 'استكشف',
     learning: 'تعلّمي',
+    journal: 'المجلة',
   },
 
   welcome: {
-    heroEyebrow: 'أكاديمية المرزوق',
     heroTitleArt: 'تعلّم',
     heroTitleB: ' القواعد كالمحترفين، لتكسرها',
     heroTitleMasters: 'كالفنانين',
