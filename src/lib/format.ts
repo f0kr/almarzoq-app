@@ -1,3 +1,4 @@
+import { SHOWS_PURCHASE_INFO } from '@/constants/store-policy';
 import { intlLocale, isArabic, t } from '@/lib/i18n';
 
 /** Same as the web's lib/format.ts: USD, Western digits in Arabic too. */
@@ -10,9 +11,13 @@ export function isFreePrice(price: number | null | undefined): boolean {
   return !price;
 }
 
-/** "Free" or "$12.00" — the one place price labels are decided. */
-export function priceLabel(price: number | null | undefined): string {
-  return isFreePrice(price) ? t.common.free : formatPrice(price!);
+/**
+ * "Free" or "$12.00" — the one place price labels are decided. Null when the
+ * store's rules mean a paid course's price can't be shown.
+ */
+export function priceLabel(price: number | null | undefined): string | null {
+  if (isFreePrice(price)) return t.common.free;
+  return SHOWS_PURCHASE_INFO ? formatPrice(price!) : null;
 }
 
 /** A chapter length as a compact "12 min" label. Null → empty string. */

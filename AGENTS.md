@@ -21,8 +21,10 @@ It talks to the Next.js web app (sibling repo `../almarzoq`) over its
   Chevrons and arrows use `DirectionalIcon`.
 - **Data:** TanStack Query only, via the hooks in `src/lib/queries.ts`. Don't
   fetch in components with `useEffect`.
-- **Payments:** none in the app. Paid courses open `ENROLL_CONTACT`
-  (Instagram DM, same as the web).
+- **Payments:** none in the app. On iOS paid courses open `ENROLL_CONTACT`
+  (Instagram DM, same as the web). On Android, Google Play forbids that, so no
+  price, contact button or "how to buy" text: see `SHOWS_PURCHASE_INFO` in
+  `src/constants/store-policy.ts`.
 
 ## Checks
 `npx tsc --noEmit`, `npx expo lint`, and `npx expo export --platform android`.

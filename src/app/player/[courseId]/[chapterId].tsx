@@ -12,6 +12,7 @@ import { BackButton } from '@/components/ui/back-button';
 import { DirectionalIcon } from '@/components/ui/directional-icon';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { Toast } from '@/components/ui/toast';
+import { SHOWS_PURCHASE_INFO } from '@/constants/store-policy';
 import { Fonts, Overlay, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useToast } from '@/hooks/use-toast';
@@ -123,7 +124,7 @@ export default function PlayerScreen() {
   const openChapter = (ch: PlayerChapter) => {
     if (ch.id === chapterId) return;
     if (ch.isLocked) {
-      toast.show(t.course.enrollToUnlock);
+      toast.show(SHOWS_PURCHASE_INFO ? t.course.enrollToUnlock : t.course.enrolledOnly);
       return;
     }
     router.replace(`/player/${courseId}/${ch.id}`);

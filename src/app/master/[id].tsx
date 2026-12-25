@@ -198,6 +198,7 @@ function Badge({
 function CourseTile({ course }: { course: HomeCourse }) {
   const theme = useTheme();
   const isFree = isFreePrice(course.price);
+  const price = priceLabel(course.price);
 
   return (
     <Pressable onPress={() => router.push(`/course/${course.id}`)}
@@ -214,10 +215,11 @@ function CourseTile({ course }: { course: HomeCourse }) {
       <ThemedText style={styles.tileTitle} numberOfLines={2}>
         {course.title}
       </ThemedText>
-      <ThemedText
-        style={[styles.tilePrice, { color: isFree ? theme.success : theme.text }]}>
-        {priceLabel(course.price)}
-      </ThemedText>
+      {price && (
+        <ThemedText style={[styles.tilePrice, { color: isFree ? theme.success : theme.text }]}>
+          {price}
+        </ThemedText>
+      )}
     </Pressable>
   );
 }
