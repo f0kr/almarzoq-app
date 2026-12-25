@@ -9,10 +9,11 @@ export const ENROLL_CONTACT = 'https://ig.me/m/almrzoq.academy';
 
 /**
  * The Journal (articles) lives only on the website; the app links out to it.
- * Built from the API URL so a dev build opens the local web app.
+ * Built from the API URL so a dev build opens the local web app. `app=1` makes
+ * the website hide its links to the course pages (see store-policy.ts).
  */
 export function journalUrl(): string {
-  return `${Env.apiUrl}/journal`;
+  return `${Env.apiUrl}/journal?app=1`;
 }
 
 /** Public pages the stores require: privacy policy and account deletion. */
