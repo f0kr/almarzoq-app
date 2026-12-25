@@ -84,7 +84,6 @@ export const en = {
 
   welcome: {
     // Same hero as the web home page for signed-out visitors.
-    heroEyebrow: 'Almrzoq Academy',
     heroTitleArt: 'Learn',
     heroTitleB: ' the rules like a pro, So you can break them',
     heroTitleMasters: 'like an artist',

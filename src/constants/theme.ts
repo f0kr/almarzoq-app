@@ -69,6 +69,8 @@ export const Gradients = {
 export const Colors = {
   light: {
     background: Palette.cream,
+    /** `background` at zero alpha, for fading artwork into the page. */
+    backgroundClear: 'rgba(252,250,247,0)',
     /** Card / sheet surface. The design uses pure white on cream. */
     backgroundElement: Palette.white,
     /** Recessed chips: chapter number bubbles, the "Master" badge. */
@@ -96,6 +98,7 @@ export const Colors = {
   },
   dark: {
     background: '#1a1714',
+    backgroundClear: 'rgba(26,23,20,0)',
     backgroundElement: '#231f1a',
     backgroundAlt: '#2b2620',
     backgroundSelected: '#2f2119',

@@ -103,7 +103,6 @@ export const ar: Dictionary = {
   },
 
   welcome: {
-    heroEyebrow: 'أكاديمية المرزوق',
     heroTitleArt: 'تعلّم',
     heroTitleB: ' القواعد كالمحترفين، لتكسرها',
     heroTitleMasters: 'كالفنانين',
