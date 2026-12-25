@@ -11,7 +11,7 @@ import { isArabic } from '@/lib/i18n';
  * Arabic. Note the spelling: the real brand drops the first "a" of
  * "Almarzoq" (cf. almrzoq.academy).
  *
- * `size` 34 is the auth lockup; 21 is the in-app bar.
+ * `size` 34 is the auth lockup; 17 is the in-app bar.
  */
 export function Wordmark({ tagline, size = 34 }: { tagline?: string; size?: number }) {
   const theme = useTheme();
